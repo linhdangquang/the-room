@@ -1,0 +1,35 @@
+---
+import Layout from '../layouts/Layout.astro';
+import App from '../components/App';
+import { getCollection } from 'astro:content';
+import { marked } from 'marked';
+
+// Fetch and sort projects
+const projectEntries = await getCollection('projects');
+const sortedProjects = projectEntries.sort((a, b) => a.data.order - b.data.order);
+
+const projects = sortedProjects.map((entry) => ({
+  slug: entry.id,
+  ...entry.data,
+  body: marked.parse(entry.body || '', { async: false }) as string,
+}));
+
+// Fetch and sort experience (filter out order > 2 to exclude placeholder entries)
+const experienceEntries = await getCollection('experience');
+const sortedExperience = experienceEntries
+  .filter((entry) => entry.data.order <= 2)
+  .sort((a, b) => a.data.order - b.data.order);
+
+const experience = sortedExperience.map((entry) => ({
+  ...entry.data,
+  body: marked.parse(entry.body || '', { async: false }) as string,
+}));
+---
+
+<Layout>
+  <App
+    client:load
+    projects={projects}
+    experience={experience}
+  />
+</Layout>
