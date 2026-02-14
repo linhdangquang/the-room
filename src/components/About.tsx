@@ -155,22 +155,11 @@ export default function About() {
             className='relative w-full max-w-sm aspect-3/4 rounded-lg overflow-hidden'
             style={{ clipPath: 'inset(0 0 0 0)' }}
           >
-            {/* Placeholder gradient for profile image */}
             <div className='absolute inset-0 bg-linear-to-br from-bg-tertiary to-bg-secondary flex items-center justify-center'>
-              <div className='text-center'>
-                <div
-                  className='text-6xl font-bold text-accent mb-2'
-                  style={{ fontFamily: 'var(--font-display)' }}
-                >
-                  LDQ
-                </div>
-                <span
-                  className='text-xs text-text-dim tracking-widest uppercase'
-                  style={{ fontFamily: 'var(--font-mono)' }}
-                >
-                  {/* Your photo here */}
-                </span>
-              </div>
+              <img
+                src='/images/avatar.jpg'
+                alt='Profile picture of Linh Dang Quang'
+              />
             </div>
             {/* Green accent border */}
             <div className='absolute inset-0 border border-border rounded-lg' />
