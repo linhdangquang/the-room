@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import { useEffect, useRef, useState } from 'react';
 import { getLenis } from '../hooks/useLenis';
 import MagneticButton from './MagneticButton';
+import ThemeToggle from './ThemeToggle';
 
 const NAV_ITEMS = [
   { label: 'About', href: '#about' },
@@ -182,12 +183,16 @@ export default function Navbar() {
             ))}
           </div>
 
-          {/* Hamburger - mobile */}
-          <button
-            className='md:hidden relative w-8 h-8 flex flex-col items-center justify-center gap-1.5'
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            data-cursor-hover
-          >
+          {/* Theme toggle + Hamburger */}
+          <div className='flex items-center gap-3'>
+            <ThemeToggle />
+
+            {/* Hamburger - mobile */}
+            <button
+              className='md:hidden relative w-8 h-8 flex flex-col items-center justify-center gap-1.5'
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              data-cursor-hover
+            >
             <span
               className={`w-6 h-[1.5px] bg-text transition-all duration-300 ${
                 isMenuOpen ? 'rotate-45 translate-y-[4.5px]' : ''
@@ -198,7 +203,8 @@ export default function Navbar() {
                 isMenuOpen ? '-rotate-45 -translate-y-[4.5px]' : ''
               }`}
             />
-          </button>
+            </button>
+          </div>
         </div>
       </nav>
 
@@ -222,7 +228,7 @@ export default function Navbar() {
               className={`text-3xl font-bold transition-colors duration-300 flex items-center gap-4 ${
                 activeSection === item.href
                   ? 'text-accent'
-                  : 'text-white hover:text-accent'
+                  : 'text-text hover:text-accent'
               }`}
               style={{ fontFamily: 'var(--font-display)' }}
             >

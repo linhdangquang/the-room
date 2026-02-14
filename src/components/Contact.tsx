@@ -4,7 +4,11 @@ import MagneticButton from './MagneticButton';
 
 const SOCIALS = [
   { name: 'GitHub', url: 'https://github.com/dangquanglinh', icon: 'GH' },
-  { name: 'Website', url: 'https://linhdq.works', icon: 'WB' },
+  {
+    name: 'LinkedIn',
+    url: 'https://linkedin.com/in/dangquanglinh',
+    icon: 'LI',
+  },
 ];
 
 function useCurrentTime() {

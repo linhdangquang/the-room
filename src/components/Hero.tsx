@@ -141,14 +141,9 @@ export default function Hero({ isReady }: { isReady: boolean }) {
       id='hero'
       className='relative h-screen flex flex-col items-center justify-center overflow-hidden px-6'
     >
-      {/* Background gradient blob */}
-      <div
-        className='gradient-blob w-150 h-150 -top-32 -right-32'
-        style={{
-          background:
-            'radial-gradient(circle, rgba(34,197,94,0.08) 0%, transparent 70%)',
-        }}
-      />
+      {/* Animated Gradient Mesh Background */}
+      <div className='gradient-mesh' />
+      <div className='gradient-mesh-overlay' />
 
       {/* Role label */}
       <div

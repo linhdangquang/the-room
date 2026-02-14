@@ -1,7 +1,7 @@
 # Linh Dang Quang Software Developer
 
 ```
-dangquanglinh48@gmail.com^ (+84) 387-708-931^ linhdq.works^
+dangquanglinh48@gmail.com^ (+84) 387-708-931^ linhdq.site^
 dangquanglinh^2002
 ```
 

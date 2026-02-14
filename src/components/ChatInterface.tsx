@@ -77,7 +77,7 @@ export default function ChatInterface() {
       {/* Toggle Button */}
       <button
         onClick={() => setIsOpen((prev) => !prev)}
-        className='fixed bottom-6 right-6 z-999 flex h-14 w-14 items-center justify-center rounded-full border border-accent/30 bg-bg-secondary shadow-[0_0_30px_rgba(34,197,94,0.15)] backdrop-blur-md transition-all duration-300 hover:scale-110 hover:border-accent/60 hover:shadow-[0_0_40px_rgba(34,197,94,0.3)]'
+        className='fixed bottom-6 right-6 z-999 flex h-14 w-14 items-center justify-center rounded-full border border-accent/30 bg-bg-secondary shadow-[0_0_30px_var(--color-glow)] backdrop-blur-md transition-all duration-300 hover:scale-110 hover:border-accent/60 hover:shadow-[0_0_40px_var(--color-glow)]'
         aria-label={isOpen ? 'Close chat' : 'Open chat'}
         data-cursor-hover
       >
@@ -115,7 +115,7 @@ export default function ChatInterface() {
 
       {/* Chat Panel */}
       <div
-        className={`fixed bottom-24 right-6 z-998 flex w-95 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border bg-bg-secondary/95 shadow-[0_25px_60px_rgba(0,0,0,0.5)] backdrop-blur-xl transition-all duration-500 ${
+        className={`fixed bottom-24 right-6 z-998 flex w-95 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border bg-bg-secondary/95 shadow-[0_25px_60px_var(--color-shadow)] backdrop-blur-xl transition-all duration-500 ${
           isOpen
             ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
             : 'pointer-events-none translate-y-4 scale-95 opacity-0'

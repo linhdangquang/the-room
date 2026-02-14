@@ -85,9 +85,13 @@ export default function CustomCursor() {
   useEffect(() => {
     if (!ringRef.current) return;
 
+    const styles = getComputedStyle(document.documentElement);
+    const accentColor = styles.getPropertyValue('--color-accent').trim();
+    const ringColor = styles.getPropertyValue('--color-cursor-ring').trim();
+
     gsap.to(ringRef.current, {
       scale: isHovering ? 2.5 : 1,
-      borderColor: isHovering ? '#22C55E' : 'rgba(245, 245, 245, 0.5)',
+      borderColor: isHovering ? accentColor : ringColor,
       duration: 0.4,
       ease: 'power3.out',
     });
@@ -119,7 +123,7 @@ export default function CustomCursor() {
           marginLeft: -4,
           marginTop: -4,
           borderRadius: '50%',
-          backgroundColor: '#f5f5f5',
+          backgroundColor: 'var(--color-cursor-dot)',
           opacity: isVisible ? 1 : 0,
           transition: 'opacity 0.3s',
         }}
@@ -134,7 +138,7 @@ export default function CustomCursor() {
           marginLeft: -18,
           marginTop: -18,
           borderRadius: '50%',
-          border: '1px solid rgba(245, 245, 245, 0.5)',
+          border: '1px solid var(--color-cursor-ring)',
           opacity: isVisible ? 1 : 0,
           transition: 'opacity 0.3s',
         }}
