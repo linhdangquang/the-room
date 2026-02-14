@@ -16,5 +16,15 @@ export default defineConfig({
     optimizeDeps: {
       include: ['react', 'react-dom'],
     },
-  }
+    ssr: {
+      noExternal: [
+        '@copilotkit/react-core',
+        '@copilotkit/react-ui',
+        '@copilotkitnext/react',
+        'rehype-katex',
+        'streamdown',
+        'katex',
+      ],
+    },
+  },
 });

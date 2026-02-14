@@ -1,12 +1,12 @@
 ---
-title: "SiciX Mobile"
-description: "A comprehensive mobile platform for managing documents, internal communication, CRM, and HCM across iOS and Android."
-image: "/images/projects/project-5.jpg"
-tags: ["Flutter", "Java Spring Boot", "Microservices", "PostgreSQL"]
-year: 2024
+title: 'SiciX Mobile'
+description: 'A comprehensive mobile platform for managing documents, internal communication, CRM, and HCM across iOS and Android.'
+image: '/images/projects/project-5.jpg'
+tags: ['Flutter', 'Java Spring Boot', 'Microservices', 'PostgreSQL']
+year: 2023
 featured: false
 order: 5
-color: "#06B6D4"
+color: '#06B6D4'
 ---
 
 ## Overview

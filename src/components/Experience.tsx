@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { useGSAP, gsap } from '../hooks/useGSAP';
+import { gsap, useGSAP } from '../hooks/useGSAP';
 
 interface ExperienceEntry {
   company: string;
@@ -13,11 +13,28 @@ interface ExperienceEntry {
 function formatDate(dateStr: string): string {
   if (dateStr.toLowerCase() === 'present') return 'Present';
   const [year, month] = dateStr.split('-');
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
   return `${months[parseInt(month) - 1]} ${year}`;
 }
 
-export default function Experience({ entries }: { entries: ExperienceEntry[] }) {
+export default function Experience({
+  entries,
+}: {
+  entries: ExperienceEntry[];
+}) {
   const sectionRef = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -68,22 +85,26 @@ export default function Experience({ entries }: { entries: ExperienceEntry[] }) 
         });
       }
     },
-    { scope: sectionRef }
+    { scope: sectionRef },
   );
 
   return (
-    <section ref={sectionRef} id="experience" className="py-24 md:py-40 px-6 md:px-12 lg:px-24">
+    <section
+      ref={sectionRef}
+      id='experience'
+      className='py-24 md:py-40 px-6 md:px-12 lg:px-24'
+    >
       {/* Section label */}
-      <div className="flex items-center gap-4 mb-16">
+      <div className='flex items-center gap-4 mb-16'>
         <span
-          className="text-xs tracking-[0.3em] uppercase text-accent"
+          className='text-xs tracking-[0.3em] uppercase text-accent'
           style={{ fontFamily: 'var(--font-mono)' }}
         >
           03
         </span>
-        <div className="h-[1px] w-12 bg-accent" />
+        <div className='h-px w-12 bg-accent' />
         <span
-          className="text-xs tracking-[0.3em] uppercase text-text-muted"
+          className='text-xs tracking-[0.3em] uppercase text-text-muted'
           style={{ fontFamily: 'var(--font-mono)' }}
         >
           Experience
@@ -92,37 +113,33 @@ export default function Experience({ entries }: { entries: ExperienceEntry[] }) 
 
       {/* Section heading */}
       <h2
-        className="section-heading text-3xl md:text-5xl lg:text-6xl font-bold mb-16"
+        className='section-heading text-3xl md:text-5xl lg:text-6xl font-bold mb-16'
         style={{ fontFamily: 'var(--font-display)' }}
       >
-        Where I've <span className="text-accent">Worked</span>
+        Where I've <span className='text-accent'>Worked</span>
       </h2>
 
       {/* Timeline */}
-      <div className="relative max-w-4xl mx-auto">
+      <div className='relative max-w-4xl mx-auto'>
         {/* Vertical line */}
-        <div
-          className="timeline-line absolute left-0 md:left-8 top-0 bottom-0 w-[1px] bg-border"
-        />
+        <div className='timeline-line absolute left-0 md:left-8 top-0 bottom-0 w-px bg-border' />
 
         {entries.map((entry, i) => (
           <div
             key={i}
-            className="timeline-item relative pl-8 md:pl-24 pb-16 last:pb-0"
+            className='timeline-item relative pl-8 md:pl-24 pb-16 last:pb-0'
           >
             {/* Timeline dot */}
-            <div
-              className="absolute left-0 md:left-8 top-1 w-2.5 h-2.5 rounded-full border-2 border-accent bg-bg -translate-x-[calc(50%-0.5px)]"
-            />
+            <div className='absolute left-0 md:left-8 top-1 w-2.5 h-2.5 rounded-full border-2 border-accent bg-bg -translate-x-[calc(50%-0.5px)]' />
 
             {/* Date range */}
             <div
-              className="text-xs tracking-wider uppercase text-text-dim mb-3"
+              className='text-xs tracking-wider uppercase text-text-dim mb-3'
               style={{ fontFamily: 'var(--font-mono)' }}
             >
               {formatDate(entry.startDate)} — {formatDate(entry.endDate)}
               {entry.location && (
-                <span className="ml-3 text-text-dim/60">
+                <span className='ml-3 text-text-dim/60'>
                   / {entry.location}
                 </span>
               )}
@@ -130,13 +147,13 @@ export default function Experience({ entries }: { entries: ExperienceEntry[] }) 
 
             {/* Company & Role */}
             <h3
-              className="text-xl md:text-2xl font-bold mb-1"
+              className='text-xl md:text-2xl font-bold mb-1'
               style={{ fontFamily: 'var(--font-display)' }}
             >
               {entry.company}
             </h3>
             <p
-              className="text-sm text-accent mb-4"
+              className='text-sm text-accent mb-4'
               style={{ fontFamily: 'var(--font-mono)' }}
             >
               {entry.role}
@@ -144,8 +161,8 @@ export default function Experience({ entries }: { entries: ExperienceEntry[] }) 
 
             {/* Description */}
             <div
-              className="text-sm text-text-muted leading-relaxed space-y-1.5
-                prose prose-invert prose-sm prose-li:text-text-muted prose-li:marker:text-accent/50 max-w-none"
+              className='text-sm text-text-muted leading-relaxed space-y-1.5
+                prose prose-invert prose-sm prose-li:text-text-muted prose-li:marker:text-accent/50 max-w-none'
               dangerouslySetInnerHTML={{ __html: entry.body }}
             />
           </div>

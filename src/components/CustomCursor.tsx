@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
+import { useEffect, useRef, useState } from 'react';
 
 export default function CustomCursor() {
   const dotRef = useRef<HTMLDivElement>(null);
@@ -57,7 +57,8 @@ export default function CustomCursor() {
     document.addEventListener('mouseleave', onMouseLeave);
 
     // Attach hover events to interactive elements
-    const interactiveSelector = 'a, button, [data-cursor-hover], input, textarea, [role="button"]';
+    const interactiveSelector =
+      'a, button, [data-cursor-hover], input, textarea, [role="button"]';
     const attachHoverListeners = () => {
       document.querySelectorAll(interactiveSelector).forEach((el) => {
         el.addEventListener('mouseenter', onElementEnter);
@@ -99,7 +100,10 @@ export default function CustomCursor() {
   }, [isHovering]);
 
   // Don't render on touch devices
-  if (typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches) {
+  if (
+    typeof window !== 'undefined' &&
+    window.matchMedia('(pointer: coarse)').matches
+  ) {
     return null;
   }
 
@@ -108,7 +112,7 @@ export default function CustomCursor() {
       {/* Dot */}
       <div
         ref={dotRef}
-        className="fixed top-0 left-0 pointer-events-none z-[10000] mix-blend-difference"
+        className='fixed top-0 left-0 pointer-events-none z-10000 mix-blend-difference'
         style={{
           width: 8,
           height: 8,
@@ -123,7 +127,7 @@ export default function CustomCursor() {
       {/* Ring */}
       <div
         ref={ringRef}
-        className="fixed top-0 left-0 pointer-events-none z-[10000] flex items-center justify-center"
+        className='fixed top-0 left-0 pointer-events-none z-10000 flex items-center justify-center'
         style={{
           width: 36,
           height: 36,
@@ -137,7 +141,7 @@ export default function CustomCursor() {
       >
         {hoverText && (
           <span
-            className="text-[10px] font-mono text-text uppercase tracking-wider whitespace-nowrap"
+            className='text-[10px] font-mono text-text uppercase tracking-wider whitespace-nowrap'
             style={{ fontFamily: 'var(--font-mono)' }}
           >
             {hoverText}

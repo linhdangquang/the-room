@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useGSAP, gsap } from '../hooks/useGSAP';
+import { gsap, useGSAP } from '../hooks/useGSAP';
 import ProjectModal from './ProjectModal';
 
 interface Project {
@@ -55,7 +55,7 @@ export default function Projects({ projects }: { projects: Project[] }) {
         });
       });
     },
-    { scope: sectionRef }
+    { scope: sectionRef },
   );
 
   // Handle hover image follow
@@ -73,21 +73,21 @@ export default function Projects({ projects }: { projects: Project[] }) {
     <>
       <section
         ref={sectionRef}
-        id="projects"
-        className="py-24 md:py-40 px-6 md:px-12 lg:px-24"
+        id='projects'
+        className='py-24 md:py-40 px-6 md:px-12 lg:px-24'
         onMouseMove={handleMouseMove}
       >
         {/* Section label */}
-        <div className="flex items-center gap-4 mb-16">
+        <div className='flex items-center gap-4 mb-16'>
           <span
-            className="text-xs tracking-[0.3em] uppercase text-accent"
+            className='text-xs tracking-[0.3em] uppercase text-accent'
             style={{ fontFamily: 'var(--font-mono)' }}
           >
             02
           </span>
-          <div className="h-[1px] w-12 bg-accent" />
+          <div className='h-px w-12 bg-accent' />
           <span
-            className="text-xs tracking-[0.3em] uppercase text-text-muted"
+            className='text-xs tracking-[0.3em] uppercase text-text-muted'
             style={{ fontFamily: 'var(--font-mono)' }}
           >
             Projects
@@ -96,35 +96,35 @@ export default function Projects({ projects }: { projects: Project[] }) {
 
         {/* Section heading */}
         <h2
-          className="section-heading text-3xl md:text-5xl lg:text-6xl font-bold mb-16"
+          className='section-heading text-3xl md:text-5xl lg:text-6xl font-bold mb-16'
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          Selected <span className="text-accent">Work</span>
+          Selected <span className='text-accent'>Work</span>
         </h2>
 
         {/* Project list */}
-        <div className="relative">
+        <div className='relative'>
           {projects.map((project, index) => (
             <div
               key={project.slug}
-              className="project-item group border-t border-border last:border-b py-8 md:py-10 cursor-pointer"
+              className='project-item group border-t border-border last:border-b py-8 md:py-10 cursor-pointer'
               onClick={() => setSelectedProject(project)}
               onMouseEnter={() => setHoveredIndex(index)}
               onMouseLeave={() => setHoveredIndex(null)}
-              data-cursor-text="View"
+              data-cursor-text='View'
               data-cursor-hover
             >
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className='flex flex-col md:flex-row md:items-center justify-between gap-4'>
                 {/* Left: number + title */}
-                <div className="flex items-baseline gap-6">
+                <div className='flex items-baseline gap-6'>
                   <span
-                    className="text-sm text-text-dim"
+                    className='text-sm text-text-dim'
                     style={{ fontFamily: 'var(--font-mono)' }}
                   >
                     {String(index + 1).padStart(2, '0')}
                   </span>
                   <h3
-                    className="text-2xl md:text-4xl lg:text-5xl font-bold group-hover:text-accent transition-colors duration-500"
+                    className='text-2xl md:text-4xl lg:text-5xl font-bold group-hover:text-accent transition-colors duration-500'
                     style={{ fontFamily: 'var(--font-display)' }}
                   >
                     {project.title}
@@ -132,12 +132,12 @@ export default function Projects({ projects }: { projects: Project[] }) {
                 </div>
 
                 {/* Right: tags + year */}
-                <div className="flex items-center gap-4 md:gap-6 ml-12 md:ml-0">
-                  <div className="hidden md:flex items-center gap-2 flex-wrap">
+                <div className='flex items-center gap-4 md:gap-6 ml-12 md:ml-0'>
+                  <div className='hidden md:flex items-center gap-2 flex-wrap'>
                     {project.tags.slice(0, 3).map((tag) => (
                       <span
                         key={tag}
-                        className="text-[10px] tracking-wider uppercase px-2 py-1 border border-border rounded-full text-text-dim group-hover:border-accent/30 group-hover:text-text-muted transition-all duration-500"
+                        className='text-[10px] tracking-wider uppercase px-2 py-1 border border-border rounded-full text-text-dim group-hover:border-accent/30 group-hover:text-text-muted transition-all duration-500'
                         style={{ fontFamily: 'var(--font-mono)' }}
                       >
                         {tag}
@@ -145,7 +145,7 @@ export default function Projects({ projects }: { projects: Project[] }) {
                     ))}
                   </div>
                   <span
-                    className="text-sm text-text-dim"
+                    className='text-sm text-text-dim'
                     style={{ fontFamily: 'var(--font-mono)' }}
                   >
                     {project.year}
@@ -153,23 +153,23 @@ export default function Projects({ projects }: { projects: Project[] }) {
 
                   {/* Arrow */}
                   <svg
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    className="text-text-dim group-hover:text-accent group-hover:translate-x-1 group-hover:-translate-y-1 transition-all duration-500"
+                    width='24'
+                    height='24'
+                    viewBox='0 0 24 24'
+                    fill='none'
+                    className='text-text-dim group-hover:text-accent group-hover:translate-x-1 group-hover:-translate-y-1 transition-all duration-500'
                   >
                     <path
-                      d="M7 17L17 7M17 7H7M17 7V17"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
+                      d='M7 17L17 7M17 7H7M17 7V17'
+                      stroke='currentColor'
+                      strokeWidth='1.5'
                     />
                   </svg>
                 </div>
               </div>
 
               {/* Description - visible on mobile only */}
-              <p className="md:hidden mt-3 text-sm text-text-dim ml-12 leading-relaxed">
+              <p className='md:hidden mt-3 text-sm text-text-dim ml-12 leading-relaxed'>
                 {project.description}
               </p>
             </div>
@@ -178,7 +178,7 @@ export default function Projects({ projects }: { projects: Project[] }) {
           {/* Floating image on hover (desktop) */}
           <div
             ref={imageRevealRef}
-            className="hidden lg:block fixed top-0 left-0 w-[320px] h-[200px] pointer-events-none z-50 overflow-hidden rounded-lg"
+            className='hidden lg:block fixed top-0 left-0 w-[320px] h-50 pointer-events-none z-50 overflow-hidden rounded-lg'
             style={{
               opacity: hoveredIndex !== null ? 1 : 0,
               transform: 'scale(0.9)',
@@ -188,7 +188,7 @@ export default function Projects({ projects }: { projects: Project[] }) {
           >
             {hoveredIndex !== null && (
               <div
-                className="w-full h-full flex items-center justify-center text-2xl font-bold"
+                className='w-full h-full flex items-center justify-center text-2xl font-bold'
                 style={{
                   fontFamily: 'var(--font-display)',
                   background: `linear-gradient(135deg, ${projects[hoveredIndex].color}22, var(--color-bg-tertiary))`,

@@ -1,8 +1,8 @@
 ---
-import Layout from '../layouts/Layout.astro';
-import App from '../components/App';
 import { getCollection } from 'astro:content';
 import { marked } from 'marked';
+import App from '../components/App';
+import Layout from '../layouts/Layout.astro';
 
 // Fetch and sort projects
 const projectEntries = await getCollection('projects');
@@ -14,11 +14,9 @@ const projects = sortedProjects.map((entry) => ({
   body: marked.parse(entry.body || '', { async: false }) as string,
 }));
 
-// Fetch and sort experience (filter out order > 2 to exclude placeholder entries)
+// Fetch and sort experience
 const experienceEntries = await getCollection('experience');
-const sortedExperience = experienceEntries
-  .filter((entry) => entry.data.order <= 2)
-  .sort((a, b) => a.data.order - b.data.order);
+const sortedExperience = experienceEntries.sort((a, b) => a.data.order - b.data.order);
 
 const experience = sortedExperience.map((entry) => ({
   ...entry.data,

@@ -80,17 +80,14 @@ export default function Navbar() {
     if (isMenuOpen) {
       document.body.style.overflow = 'hidden';
       // Small entrance animation
-      gsap.from(
-        menuItemsRef.current.children,
-        {
-          y: 30,
-          opacity: 0,
-          duration: 0.4,
-          stagger: 0.05,
-          ease: 'power3.out',
-          delay: 0.1,
-        }
-      );
+      gsap.from(menuItemsRef.current.children, {
+        y: 30,
+        opacity: 0,
+        duration: 0.4,
+        stagger: 0.05,
+        ease: 'power3.out',
+        delay: 0.1,
+      });
     } else {
       document.body.style.overflow = '';
     }
@@ -119,7 +116,7 @@ export default function Navbar() {
       {/* Sticky navbar */}
       <nav
         ref={navRef}
-        className={`fixed top-0 left-0 right-0 z-[8000] transition-[padding,background-color,backdrop-filter] duration-500 ${
+        className={`fixed top-0 left-0 right-0 z-8000 transition-[padding,background-color,backdrop-filter] duration-500 ${
           isScrolled
             ? 'py-3 bg-bg/80 backdrop-blur-lg border-b border-border/50'
             : 'py-6 bg-transparent border-b border-transparent'
@@ -208,8 +205,10 @@ export default function Navbar() {
       {/* Full-screen mobile menu */}
       <div
         ref={menuRef}
-        className={`fixed inset-0 z-[7999] flex items-center justify-center md:hidden transition-opacity duration-300 ${
-          isMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        className={`fixed inset-0 z-7999 flex items-center justify-center md:hidden transition-opacity duration-300 ${
+          isMenuOpen
+            ? 'opacity-100 pointer-events-auto'
+            : 'opacity-0 pointer-events-none'
         }`}
         style={{
           backgroundColor: 'var(--color-bg)',
@@ -221,18 +220,20 @@ export default function Navbar() {
               key={item.label}
               onClick={() => handleNavClick(item.href)}
               className={`text-3xl font-bold transition-colors duration-300 flex items-center gap-4 ${
-                activeSection === item.href ? 'text-[#22C55E]' : 'text-white hover:text-[#22C55E]'
+                activeSection === item.href
+                  ? 'text-accent'
+                  : 'text-white hover:text-accent'
               }`}
               style={{ fontFamily: 'var(--font-display)' }}
             >
               <span
-                className={`w-3 h-[2px] bg-[#22C55E] transition-all duration-300 ${
+                className={`w-3 h-0.5 bg-accent transition-all duration-300 ${
                   activeSection === item.href ? 'opacity-100' : 'opacity-0'
                 }`}
               />
               {item.label}
               <span
-                className={`w-3 h-[2px] bg-[#22C55E] transition-all duration-300 ${
+                className={`w-3 h-0.5 bg-accent transition-all duration-300 ${
                   activeSection === item.href ? 'opacity-100' : 'opacity-0'
                 }`}
               />
