@@ -1,8 +1,3 @@
-import {
-  CopilotKit,
-  useCopilotAdditionalInstructions,
-  useCopilotReadable,
-} from '@copilotkit/react-core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLenis } from '../hooks/useLenis';
 import About from './About';
@@ -80,14 +75,61 @@ const ABOUT_BIO = {
   linkedin: 'https://www.linkedin.com/in/linhdangquang/',
 };
 
-/** Inner component that calls CopilotKit hooks (must be inside <CopilotKit> provider) */
-function PortfolioWithCopilotData({
-  projects,
-  experience,
-}: {
-  projects: ProjectData[];
-  experience: ExperienceData[];
-}) {
+function buildSystemPrompt(
+  projects: ProjectData[],
+  experience: ExperienceData[],
+): string {
+  const projectLines = projects
+    .map(
+      (p) =>
+        `- ${p.title} (${p.year}): ${p.description} | Tags: ${p.tags.join(', ')}${p.liveUrl ? ` | Live: ${p.liveUrl}` : ''}${p.githubUrl ? ` | GitHub: ${p.githubUrl}` : ''}\n  Details: ${p.body.slice(0, 400)}`,
+    )
+    .join('\n');
+
+  const expLines = experience
+    .map(
+      (e) =>
+        `- ${e.role} at ${e.company} (${e.startDate} – ${e.endDate}${e.location ? `, ${e.location}` : ''})\n  Details: ${e.body.slice(0, 400)}`,
+    )
+    .join('\n');
+
+  return [
+    "You are Linh's portfolio assistant — a friendly, concise AI embedded in Linh Dang Quang's developer portfolio website.",
+    "Your job is to help visitors learn about Linh's skills, projects, and professional experience.",
+    '',
+    '## About Linh',
+    `Name: ${ABOUT_BIO.name}`,
+    `Title: ${ABOUT_BIO.title}`,
+    `Experience: ${ABOUT_BIO.yearsOfExperience} years`,
+    `Education: ${ABOUT_BIO.education}`,
+    `TOEIC: ${ABOUT_BIO.toeic}`,
+    `Specializations: ${ABOUT_BIO.specializations.join(', ')}`,
+    `Summary: ${ABOUT_BIO.summary}`,
+    `Email: ${ABOUT_BIO.email}`,
+    `GitHub: ${ABOUT_BIO.github}`,
+    `LinkedIn: ${ABOUT_BIO.linkedin}`,
+    '',
+    '## Tech Stack',
+    TECH_STACK.join(', '),
+    '',
+    '## Projects',
+    projectLines,
+    '',
+    '## Work Experience',
+    expLines,
+    '',
+    '## Guidelines',
+    '- Answer questions based ONLY on the portfolio data above. Do not invent information.',
+    '- Keep responses short and conversational (2–4 sentences) unless the visitor asks for detail.',
+    '- When listing projects or skills, use bullet points for readability.',
+    "- If asked something outside the portfolio scope, politely redirect: \"I'm here to help you learn about Linh's work! For that question, you might want to try a general-purpose AI assistant.\"",
+    '- Refer to the portfolio owner as "Linh" (not "the portfolio owner").',
+    '- Be enthusiastic but professional. No excessive emojis.',
+    '- If visitors ask how to contact Linh, share the email and LinkedIn above.',
+  ].join('\n');
+}
+
+export default function App({ projects, experience }: Props) {
   const [isPreloaderDone, setIsPreloaderDone] = useState(false);
   useLenis();
 
@@ -105,80 +147,12 @@ function PortfolioWithCopilotData({
     return () => window.removeEventListener('mousemove', handleMouseMove);
   }, []);
 
-  // ── CopilotKit: Feed portfolio data as context ──
-
-  // About / Bio
-  useCopilotReadable({
-    description:
-      "The portfolio owner's personal bio, contact info, education, and specializations",
-    value: ABOUT_BIO,
-  });
-
-  // Tech stack
-  useCopilotReadable({
-    description:
-      "The portfolio owner's full list of technical skills and technologies",
-    value: TECH_STACK,
-  });
-
-  // Projects — strip markdown body to keep token count reasonable
-  const projectsSummary = useMemo(
-    () =>
-      projects.map((p) => ({
-        title: p.title,
-        description: p.description,
-        tags: p.tags,
-        year: p.year,
-        featured: p.featured,
-        liveUrl: p.liveUrl ?? null,
-        githubUrl: p.githubUrl ?? null,
-        details: p.body,
-      })),
-    [projects],
+  const systemPrompt = useMemo(
+    () => buildSystemPrompt(projects, experience),
+    [projects, experience],
   );
 
-  useCopilotReadable({
-    description:
-      'All portfolio projects with title, description, tech tags, year, URLs, and detailed markdown body',
-    value: projectsSummary,
-  });
-
-  // Experience
-  const experienceSummary = useMemo(
-    () =>
-      experience.map((e) => ({
-        company: e.company,
-        role: e.role,
-        startDate: e.startDate,
-        endDate: e.endDate,
-        location: e.location ?? null,
-        details: e.body,
-      })),
-    [experience],
-  );
-
-  useCopilotReadable({
-    description:
-      'Work experience entries with company, role, dates, location, and detailed responsibilities in markdown',
-    value: experienceSummary,
-  });
-
-  // ── CopilotKit: System-level persona instructions ──
-  useCopilotAdditionalInstructions({
-    instructions: [
-      "You are Linh's portfolio assistant — a friendly, concise AI embedded in Linh Dang Quang's developer portfolio website.",
-      "Your job is to help visitors learn about Linh's skills, projects, and professional experience.",
-      '',
-      'Guidelines:',
-      '- Answer questions based ONLY on the portfolio data provided to you (bio, projects, experience, tech stack). Do not invent information.',
-      '- Keep responses short and conversational (2-4 sentences) unless the visitor asks for detail.',
-      '- When listing projects or skills, use bullet points for readability.',
-      '- If asked something outside the scope of the portfolio (e.g. general coding questions), politely redirect: "I\'m here to help you learn about Linh\'s work! For that question, you might want to try a general-purpose AI assistant."',
-      '- Refer to the portfolio owner as "Linh" (not "the portfolio owner").',
-      '- Be enthusiastic but professional. No excessive emojis.',
-      '- If visitors ask how to contact Linh, share the email and LinkedIn from the bio data.',
-    ].join('\n'),
-  });
+  const geminiApiKey = import.meta.env.PUBLIC_GEMINI_API_KEY as string;
 
   return (
     <>
@@ -202,18 +176,7 @@ function PortfolioWithCopilotData({
         <Contact />
       </main>
 
-      <ChatInterface />
+      <ChatInterface systemPrompt={systemPrompt} apiKey={geminiApiKey} />
     </>
-  );
-}
-
-export default function App({ projects, experience }: Props) {
-  return (
-    <CopilotKit
-      enableInspector={false}
-      publicApiKey={import.meta.env.PUBLIC_APP_COPILOT_KIT_KEY}
-    >
-      <PortfolioWithCopilotData projects={projects} experience={experience} />
-    </CopilotKit>
   );
 }

@@ -1,31 +1,29 @@
-import { useCopilotChatHeadless_c } from '@copilotkit/react-core';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useGeminiChat } from '../hooks/useGeminiChat';
 
-export default function ChatInterface() {
+interface ChatInterfaceProps {
+  systemPrompt: string;
+  apiKey: string;
+}
+
+export default function ChatInterface({ systemPrompt, apiKey }: ChatInterfaceProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const chatBodyRef = useRef<HTMLDivElement>(null);
 
-  const {
-    messages = [],
-    sendMessage,
-    stopGeneration,
-    isLoading,
-  } = useCopilotChatHeadless_c();
-
-  // Filter to only user/assistant text messages
-  const textMessages = messages.filter(
-    (m: { role: string }) => m.role === 'user' || m.role === 'assistant',
-  );
+  const { messages, sendMessage, stopGeneration, isLoading } = useGeminiChat({
+    systemPrompt,
+    apiKey,
+  });
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [textMessages.length, isLoading]);
+  }, [messages.length, isLoading]);
 
   // Focus input when chat opens
   useEffect(() => {
@@ -38,11 +36,7 @@ export default function ChatInterface() {
     const trimmed = input.trim();
     if (!trimmed || isLoading) return;
     setInput('');
-    await sendMessage({
-      id: crypto.randomUUID(),
-      role: 'user',
-      content: trimmed,
-    });
+    await sendMessage(trimmed);
   }, [input, isLoading, sendMessage]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -63,11 +57,7 @@ export default function ChatInterface() {
   const handleQuickPrompt = useCallback(
     (prompt: string) => {
       setInput('');
-      sendMessage({
-        id: crypto.randomUUID(),
-        role: 'user',
-        content: prompt,
-      });
+      sendMessage(prompt);
     },
     [sendMessage],
   );
@@ -175,7 +165,7 @@ export default function ChatInterface() {
           className='flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-4'
           data-lenis-prevent
         >
-          {textMessages.length === 0 && (
+          {messages.length === 0 && (
             <div className='flex flex-1 flex-col items-center justify-center gap-4 py-8'>
               <div className='flex h-14 w-14 items-center justify-center rounded-2xl border border-border bg-bg-tertiary'>
                 <svg
@@ -221,16 +211,19 @@ export default function ChatInterface() {
             </div>
           )}
 
-          {textMessages.map((message) => {
+          {messages.map((message) => {
             const isUser = message.role === 'user';
             const content = message.content ?? '';
+            const isLastMessage = message.id === messages[messages.length - 1].id;
+            const isStreamingPlaceholder =
+              isLoading && isLastMessage && !isUser && content === '';
+
             return (
               <div
                 key={message.id}
                 className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
               >
-                {isLoading &&
-                message.id === textMessages[textMessages.length - 1].id ? (
+                {isStreamingPlaceholder ? (
                   <div className='flex items-center gap-1.5 rounded-2xl border border-border bg-bg-tertiary px-4 py-3'>
                     <span className='h-1.5 w-1.5 animate-bounce rounded-full bg-accent [animation-delay:0ms]' />
                     <span className='h-1.5 w-1.5 animate-bounce rounded-full bg-accent [animation-delay:150ms]' />
@@ -248,11 +241,11 @@ export default function ChatInterface() {
                       <div
                         className='chat-prose whitespace-pre-wrap'
                         dangerouslySetInnerHTML={{
-                          __html: formatAssistantMessage(content as any),
+                          __html: formatAssistantMessage(content),
                         }}
                       />
                     ) : (
-                      <span>{content as string}</span>
+                      <span>{content}</span>
                     )}
                   </div>
                 )}
@@ -315,7 +308,7 @@ export default function ChatInterface() {
             </div>
           </div>
           <p className='mt-2 text-center font-mono text-[9px] text-text-dim'>
-            Powered by CopilotKit &middot; AI may make mistakes
+            Powered by Gemini &middot; AI may make mistakes
           </p>
         </div>
       </div>

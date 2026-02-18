@@ -13,11 +13,10 @@
   },
   "dependencies": {
     "@astrojs/react": "^4.4.2",
-    "@copilotkit/react-core": "^1.51.3",
-    "@copilotkit/react-ui": "^1.51.3",
     "@fontsource-variable/sora": "^5.2.8",
     "@fontsource/inter": "^5.2.8",
     "@fontsource/jetbrains-mono": "^5.2.8",
+    "@google/genai": "^1.41.0",
     "@gsap/react": "^2.1.2",
     "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4.1.18",
