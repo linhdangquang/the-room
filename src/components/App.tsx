@@ -152,8 +152,6 @@ export default function App({ projects, experience }: Props) {
     [projects, experience],
   );
 
-  const geminiApiKey = import.meta.env.PUBLIC_GEMINI_API_KEY as string;
-
   return (
     <>
       <CustomCursor />
@@ -176,7 +174,7 @@ export default function App({ projects, experience }: Props) {
         <Contact />
       </main>
 
-      <ChatInterface systemPrompt={systemPrompt} apiKey={geminiApiKey} />
+      <ChatInterface systemPrompt={systemPrompt} />
     </>
   );
 }

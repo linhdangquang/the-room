@@ -1,4 +1,3 @@
-import { GoogleGenAI } from '@google/genai';
 import { useCallback, useRef, useState } from 'react';
 
 export interface ChatMessage {
@@ -9,38 +8,12 @@ export interface ChatMessage {
 
 interface UseGeminiChatOptions {
   systemPrompt: string;
-  apiKey: string;
-  model?: string;
 }
 
-export function useGeminiChat({
-  systemPrompt,
-  apiKey,
-  model = 'gemini-3-flash-preview',
-}: UseGeminiChatOptions) {
+export function useGeminiChat({ systemPrompt }: UseGeminiChatOptions) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  // We keep a single chat session so history is managed by the SDK
-  const chatRef = useRef<ReturnType<GoogleGenAI['chats']['create']> | null>(
-    null,
-  );
-  const abortRef = useRef<boolean>(false);
-
-  // Lazily initialise (or re-initialise) the chat session
-  const getChat = useCallback(() => {
-    if (!chatRef.current) {
-      const ai = new GoogleGenAI({ apiKey });
-      chatRef.current = ai.chats.create({
-        model,
-        config: {
-          systemInstruction: systemPrompt,
-          temperature: 0.7,
-          maxOutputTokens: 1024,
-        },
-      });
-    }
-    return chatRef.current;
-  }, [apiKey, model, systemPrompt]);
+  const abortRef = useRef<AbortController | null>(null);
 
   const sendMessage = useCallback(
     async (userText: string) => {
@@ -53,26 +26,44 @@ export function useGeminiChat({
       };
       const assistantId = crypto.randomUUID();
 
+      // Build history from current messages (exclude any empty placeholder)
+      const history = messages
+        .filter((m) => m.content !== '')
+        .map((m) => ({ role: m.role, content: m.content }));
+
       setMessages((prev) => [
         ...prev,
         userMsg,
         { id: assistantId, role: 'assistant', content: '' },
       ]);
       setIsLoading(true);
-      abortRef.current = false;
+
+      const controller = new AbortController();
+      abortRef.current = controller;
 
       try {
-        const chat = getChat();
-        const stream = await chat.sendMessageStream({
-          message: userText.trim(),
+        const response = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: userText.trim(), history, systemPrompt }),
+          signal: controller.signal,
         });
 
+        if (!response.ok || !response.body) {
+          const errText = await response.text().catch(() => 'Unknown error');
+          throw new Error(errText);
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
         let accumulated = '';
-        for await (const chunk of stream) {
-          if (abortRef.current) break;
-          const text = chunk.text ?? '';
-          if (text) {
-            accumulated += text;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const chunk = decoder.decode(value, { stream: true });
+          if (chunk) {
+            accumulated += chunk;
             setMessages((prev) =>
               prev.map((m) =>
                 m.id === assistantId ? { ...m, content: accumulated } : m,
@@ -81,7 +72,7 @@ export function useGeminiChat({
           }
         }
       } catch (err: unknown) {
-        if (abortRef.current) {
+        if ((err as { name?: string }).name === 'AbortError') {
           // User stopped — leave whatever was streamed so far
         } else {
           const msg = err instanceof Error ? err.message : String(err);
@@ -95,13 +86,14 @@ export function useGeminiChat({
         }
       } finally {
         setIsLoading(false);
+        abortRef.current = null;
       }
     },
-    [isLoading, getChat],
+    [isLoading, messages, systemPrompt],
   );
 
   const stopGeneration = useCallback(() => {
-    abortRef.current = true;
+    abortRef.current?.abort();
   }, []);
 
   return { messages, sendMessage, isLoading, stopGeneration };

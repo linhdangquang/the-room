@@ -3,10 +3,9 @@ import { useGeminiChat } from '../hooks/useGeminiChat';
 
 interface ChatInterfaceProps {
   systemPrompt: string;
-  apiKey: string;
 }
 
-export default function ChatInterface({ systemPrompt, apiKey }: ChatInterfaceProps) {
+export default function ChatInterface({ systemPrompt }: ChatInterfaceProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -15,7 +14,6 @@ export default function ChatInterface({ systemPrompt, apiKey }: ChatInterfacePro
 
   const { messages, sendMessage, stopGeneration, isLoading } = useGeminiChat({
     systemPrompt,
-    apiKey,
   });
 
   // Auto-scroll to bottom on new messages
