@@ -1,11 +1,12 @@
-import type { APIRoute } from 'astro';
 import { GoogleGenAI } from '@google/genai';
+import type { APIRoute } from 'astro';
 
 export const prerender = false;
 
 export const POST: APIRoute = async ({ request, locals }) => {
   // Read GEMINI_API_KEY from Cloudflare Workers environment (set via wrangler secret)
-  const env = (locals as { runtime?: { env?: Record<string, string> } }).runtime?.env;
+  const env = (locals as { runtime?: { env?: Record<string, string> } }).runtime
+    ?.env;
   const apiKey = env?.GEMINI_API_KEY;
 
   if (!apiKey) {
@@ -15,7 +16,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
     });
   }
 
-  let body: { message: string; history?: { role: string; content: string }[]; systemPrompt?: string };
+  let body: {
+    message: string;
+    history?: { role: string; content: string }[];
+    systemPrompt?: string;
+  };
   try {
     body = await request.json();
   } catch {
@@ -43,7 +48,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }));
 
   const chat = ai.chats.create({
-    model: 'gemini-2.0-flash',
+    model: 'gemini-2.5-flash',
     config: {
       systemInstruction: systemPrompt,
       temperature: 0.7,
