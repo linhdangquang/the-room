@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://linhdq.dev/sitemap-index.xml
