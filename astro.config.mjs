@@ -1,14 +1,14 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 
-import react from '@astrojs/react';
-import tailwindcss from '@tailwindcss/vite';
 import cloudflare from '@astrojs/cloudflare';
+import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
+import tailwindcss from '@tailwindcss/vite';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://linhdq.dev',
+  site: 'https://linhdq.site',
   adapter: cloudflare(),
   integrations: [react(), sitemap()],
 
@@ -20,6 +20,5 @@ export default defineConfig({
     optimizeDeps: {
       include: ['react', 'react-dom'],
     },
-
   },
 });
