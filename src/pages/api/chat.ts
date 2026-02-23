@@ -48,7 +48,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }));
 
   const chat = ai.chats.create({
-    model: 'gemini-3.0-flash',
+    model: 'gemini-3-flash-preview',
     config: {
       systemInstruction: systemPrompt,
       temperature: 0.7,
