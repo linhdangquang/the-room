@@ -1,9 +1,9 @@
 ---
-company: "NGSC.,JSC"
-role: "Software Developer"
-startDate: "2022-05"
-endDate: "Present"
-location: "Hanoi"
+company: 'NGSC.,JSC'
+role: 'Software Developer'
+startDate: '2022-08'
+endDate: 'Present'
+location: 'Hanoi'
 order: 1
 ---
 
