@@ -35,7 +35,7 @@ export default function ThemeToggle() {
     <button
       onClick={toggleTheme}
       data-cursor-hover
-      className="relative w-9 h-9 flex items-center justify-center rounded-full border border-border/50 bg-bg-secondary/50 hover:border-accent/50 transition-all duration-300 group"
+      className="relative w-9 h-9 flex items-center justify-center border border-border/70 bg-bg-secondary/50 hover:border-accent/60 transition-all duration-300 group"
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       title={isDark ? 'Light mode' : 'Dark mode'}
     >

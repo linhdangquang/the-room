@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import { useEffect, useRef } from 'react';
 import MagneticButton from './MagneticButton';
+import ProjectMockup from './ProjectMockup';
 
 interface Project {
   slug: string;
@@ -11,15 +12,18 @@ interface Project {
   liveUrl?: string;
   githubUrl?: string;
   year: number;
+  featured: boolean;
   color: string;
   body: string;
 }
 
 export default function ProjectModal({
   project,
+  index,
   onClose,
 }: {
   project: Project;
+  index?: number;
   onClose: () => void;
 }) {
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -121,20 +125,21 @@ export default function ProjectModal({
       <div
         ref={contentRef}
         data-lenis-prevent
-        className='absolute bottom-0 left-0 right-0 max-h-[90vh] overflow-y-auto rounded-t-2xl'
+        className='absolute bottom-0 left-0 right-0 max-h-[90vh] overflow-y-auto'
         style={{ backgroundColor: 'var(--color-bg-secondary)' }}
       >
         {/* Close button */}
         <div className='sticky top-0 z-10 flex justify-between items-center px-6 md:px-12 py-4 border-b border-border bg-bg-secondary/90 backdrop-blur-md'>
           <span
-            className='text-xs tracking-[0.3em] uppercase text-text-dim'
+            className='text-[10px] tracking-[0.3em] uppercase text-text-dim'
             style={{ fontFamily: 'var(--font-mono)' }}
           >
-            Project Details
+            Case file {index ? `No. ${String(index).padStart(2, '0')}` : ''} —{' '}
+            Vol. 2026
           </span>
           <button
             onClick={handleClose}
-            className='w-10 h-10 flex items-center justify-center rounded-full border border-border hover:border-accent hover:text-accent transition-all duration-300'
+            className='w-10 h-10 flex items-center justify-center border border-border hover:border-accent hover:text-accent transition-all duration-300'
             data-cursor-hover
           >
             <svg width='14' height='14' viewBox='0 0 14 14' fill='none'>
@@ -147,77 +152,73 @@ export default function ProjectModal({
           </button>
         </div>
 
-        <div ref={innerRef} className='px-6 md:px-12 lg:px-24 py-8 md:py-12'>
+        <div
+          ref={innerRef}
+          className='px-6 md:px-12 lg:px-24 py-8 md:py-12 relative'
+        >
+          {/* Watermark index */}
+          {index && (
+            <span
+              className='display absolute top-6 right-8 md:right-16 text-[10rem] md:text-[16rem] leading-none font-light pointer-events-none select-none'
+              style={{ color: 'var(--color-text)', opacity: 0.04 }}
+            >
+              {String(index).padStart(2, '0')}
+            </span>
+          )}
+
           {/* Project header */}
-          <div className='mb-8'>
-            <div className='flex items-center gap-3 mb-4'>
+          <div className='mb-8 relative'>
+            <div className='flex items-center gap-3 mb-5'>
+              <span className='w-2 h-2 bg-accent' />
               <span
-                className='text-sm text-text-dim'
+                className='text-xs text-text-dim tabular-nums'
                 style={{ fontFamily: 'var(--font-mono)' }}
               >
                 {project.year}
               </span>
-              <div className='w-1 h-1 rounded-full bg-text-dim' />
-              <div className='flex items-center gap-2 flex-wrap'>
+              <div className='w-px h-3 bg-border' />
+              <div className='flex items-center gap-3 flex-wrap'>
                 {project.tags.map((tag) => (
                   <span
                     key={tag}
-                    className='text-[10px] tracking-wider uppercase px-2 py-1 rounded-full border border-border text-text-dim'
+                    className='text-[10px] tracking-wider text-text-dim'
                     style={{ fontFamily: 'var(--font-mono)' }}
                   >
-                    {tag}
+                    [{tag}]
                   </span>
                 ))}
               </div>
+              {project.featured && (
+                <span className='stamp ml-auto text-[7px] py-1! px-2!'>
+                  ★ Featured
+                </span>
+              )}
             </div>
 
-            <h2
-              className='text-4xl md:text-6xl lg:text-7xl font-bold mb-4'
-              style={{
-                fontFamily: 'var(--font-display)',
-                color: project.color,
-              }}
-            >
+            <h2 className='display text-4xl md:text-6xl lg:text-7xl font-light mb-5'>
               {project.title}
             </h2>
 
-            <p className='text-lg text-text-muted max-w-2xl leading-relaxed'>
+            <p className='text-base md:text-lg text-text-muted max-w-2xl leading-relaxed'>
               {project.description}
             </p>
           </div>
 
-          {/* Project image placeholder */}
+          {/* Project image — editorial product shot */}
           <div
-            className='w-full aspect-video rounded-xl mb-12 overflow-hidden flex items-center justify-center'
+            className='relative mb-12 px-1 py-1 border border-border'
             style={{
-              background: `linear-gradient(135deg, ${project.color}15, var(--color-bg-tertiary))`,
-              border: `1px solid ${project.color}22`,
+              background: `color-mix(in srgb, ${project.color} 8%, var(--color-bg-tertiary))`,
             }}
           >
-            <div className='text-center'>
-              <div
-                className='text-8xl font-bold mb-2'
-                style={{
-                  fontFamily: 'var(--font-display)',
-                  color: project.color,
-                  opacity: 0.3,
-                }}
-              >
-                {project.title.charAt(0)}
-              </div>
-              <span
-                className='text-xs text-text-dim tracking-widest uppercase'
-                style={{ fontFamily: 'var(--font-mono)' }}
-              >
-                {project.title}
-              </span>
-            </div>
+            <div className='crop-marks' />
+            <ProjectMockup project={project} className='w-full max-w-2xl mx-auto' />
           </div>
 
           {/* Project body content */}
           <div
-            className='prose prose-invert prose-sm md:prose-base max-w-3xl
-              prose-headings:font-bold prose-headings:tracking-tight
+            className='prose prose-sm md:prose-base max-w-3xl
+              prose-headings:font-light prose-headings:tracking-tight prose-headings:font-display
               prose-h2:text-2xl prose-h2:mt-10 prose-h2:mb-4 prose-h2:text-text
               prose-p:text-text-muted prose-p:leading-relaxed
               prose-li:text-text-muted
@@ -234,7 +235,7 @@ export default function ProjectModal({
                 as='a'
                 href={project.liveUrl}
                 target='_blank'
-                className='inline-flex items-center gap-2 px-6 py-3 bg-accent text-bg rounded-full text-sm font-medium hover:bg-accent-hover transition-colors duration-300'
+                className='inline-flex items-center gap-2 px-7 py-3.5 bg-accent text-bg text-sm font-medium hover:bg-accent-hover transition-colors duration-300'
               >
                 <span>View Live</span>
                 <svg width='14' height='14' viewBox='0 0 14 14' fill='none'>
@@ -251,7 +252,7 @@ export default function ProjectModal({
                 as='a'
                 href={project.githubUrl}
                 target='_blank'
-                className='inline-flex items-center gap-2 px-6 py-3 border border-border rounded-full text-sm text-text-muted hover:border-accent hover:text-accent transition-all duration-300'
+                className='inline-flex items-center gap-2 px-7 py-3.5 border border-border text-sm text-text-muted hover:border-accent hover:text-accent transition-all duration-300'
               >
                 <span>Source Code</span>
                 <svg
@@ -264,6 +265,18 @@ export default function ProjectModal({
                 </svg>
               </MagneticButton>
             )}
+          </div>
+
+          {/* End of file */}
+          <div className='mt-8 pb-8 flex items-center gap-4'>
+            <span className='flex-1 h-px bg-border' />
+            <span
+              className='text-[9px] uppercase tracking-[0.35em] text-text-dim'
+              style={{ fontFamily: 'var(--font-mono)' }}
+            >
+              End of file
+            </span>
+            <span className='flex-1 h-px bg-border' />
           </div>
         </div>
       </div>

@@ -1,5 +1,7 @@
 import { useRef } from 'react';
 import { gsap, useGSAP } from '../hooks/useGSAP';
+import { useWordReveal } from '../hooks/useWordReveal';
+import { wmWords } from './WmWords';
 
 interface ExperienceEntry {
   company: string;
@@ -92,31 +94,26 @@ export default function Experience({
     <section
       ref={sectionRef}
       id='experience'
-      className='py-24 md:py-40 px-6 md:px-12 lg:px-24'
+      className='relative py-24 md:py-40 px-6 md:px-12 lg:px-24'
     >
+      {/* Running head */}
+      <div className='running-head'>No. 03 — Work Record</div>
+
       {/* Section label */}
-      <div className='flex items-center gap-4 mb-16'>
-        <span
-          className='text-xs tracking-[0.3em] uppercase text-accent'
-          style={{ fontFamily: 'var(--font-mono)' }}
-        >
-          03
-        </span>
-        <div className='h-px w-12 bg-accent' />
-        <span
-          className='text-xs tracking-[0.3em] uppercase text-text-muted'
-          style={{ fontFamily: 'var(--font-mono)' }}
-        >
-          Experience
-        </span>
+      <div className='section-label mb-16'>
+        <span className='index'>(03)</span>
+        <span className='label'>Experience</span>
+        <span className='rule' />
       </div>
 
       {/* Section heading */}
-      <h2
-        className='section-heading text-3xl md:text-5xl lg:text-6xl font-bold mb-16'
-        style={{ fontFamily: 'var(--font-display)' }}
-      >
-        Where I've <span className='text-accent'>Worked</span>
+      <h2 className='wm section-heading display text-5xl md:text-7xl lg:text-[5.5rem] font-light leading-[1.04] tracking-[-0.01em] mb-16'>
+        <span className='wm-line'>{wmWords("Places I've")}</span>
+        <span className='wm-line'>
+          <span className='wm-word'>
+            <span className='serif-it'>worked</span>
+          </span>
+        </span>
       </h2>
 
       {/* Timeline */}
@@ -129,40 +126,45 @@ export default function Experience({
             key={i}
             className='timeline-item relative pl-8 md:pl-24 pb-16 last:pb-0'
           >
-            {/* Timeline dot */}
-            <div className='absolute left-0 md:left-8 top-1 w-2.5 h-2.5 rounded-full border-2 border-accent bg-bg -translate-x-[calc(50%-0.5px)]' />
+            {/* Timeline tick + ruler mark */}
+            <div className='absolute left-0 md:left-8 top-1.5 w-2.5 h-2.5 bg-accent -translate-x-[calc(50%-0.5px)]' />
+            <div className='absolute left-[7px] md:left-[31px] top-[11px] w-5 h-px bg-border' />
 
-            {/* Date range */}
+            {/* Date range — boxed */}
             <div
-              className='text-xs tracking-wider uppercase text-text-dim mb-3'
+              className='inline-block border border-border px-2.5 py-1 text-[10px] tracking-[0.2em] uppercase text-text-dim mb-4 tabular-nums'
               style={{ fontFamily: 'var(--font-mono)' }}
             >
               {formatDate(entry.startDate)} — {formatDate(entry.endDate)}
-              {entry.location && (
-                <span className='ml-3 text-text-dim/60'>
-                  / {entry.location}
-                </span>
-              )}
             </div>
+            {entry.location && (
+              <span
+                className='ml-3 text-[10px] uppercase tracking-[0.2em] text-text-dim/60'
+                style={{ fontFamily: 'var(--font-mono)' }}
+              >
+                / {entry.location}
+              </span>
+            )}
 
             {/* Company & Role */}
-            <h3
-              className='text-xl md:text-2xl font-bold mb-1'
-              style={{ fontFamily: 'var(--font-display)' }}
-            >
+            <h3 className='display text-2xl md:text-3xl font-light mb-2'>
               {entry.company}
             </h3>
             <p
-              className='text-sm text-accent mb-4'
-              style={{ fontFamily: 'var(--font-mono)' }}
+              className='text-base mb-5'
+              style={{
+                fontFamily: 'var(--font-serif)',
+                fontStyle: 'italic',
+                color: 'var(--color-accent)',
+              }}
             >
               {entry.role}
             </p>
 
             {/* Description */}
             <div
-              className='text-sm text-text-muted leading-relaxed space-y-1.5
-                prose prose-invert prose-sm prose-li:text-text-muted prose-li:marker:text-accent/50 max-w-none'
+              className='work-record text-sm text-text-muted leading-relaxed space-y-1.5
+                prose prose-sm prose-li:text-text-muted prose-li:marker:text-accent/50 max-w-none'
               dangerouslySetInnerHTML={{ __html: entry.body }}
             />
           </div>

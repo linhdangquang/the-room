@@ -8,6 +8,7 @@ import Experience from './Experience';
 import Hero from './Hero';
 import Navbar from './Navbar';
 import Preloader from './Preloader';
+import PrintCV from './PrintCV';
 import Projects from './Projects';
 
 interface ProjectData {
@@ -156,25 +157,31 @@ export default function App({ projects, experience }: Props) {
     <>
       <CustomCursor />
       <Preloader onComplete={handlePreloaderComplete} />
-      <Navbar />
 
-      <main>
-        <Hero isReady={isPreloaderDone} />
+      <div className='no-print'>
+        <Navbar />
 
-        <div className='section-divider mx-6 md:mx-12 lg:mx-24' />
-        <About />
+        <main>
+          <Hero isReady={isPreloaderDone} />
 
-        <div className='section-divider mx-6 md:mx-12 lg:mx-24' />
-        <Projects projects={projects} />
+          <div className='section-divider mx-6 md:mx-12 lg:mx-24' />
+          <About />
 
-        <div className='section-divider mx-6 md:mx-12 lg:mx-24' />
-        <Experience entries={experience} />
+          <div className='section-divider mx-6 md:mx-12 lg:mx-24' />
+          <Projects projects={projects} />
 
-        <div className='section-divider mx-6 md:mx-12 lg:mx-24' />
-        <Contact />
-      </main>
+          <div className='section-divider mx-6 md:mx-12 lg:mx-24' />
+          <Experience entries={experience} />
 
-      <ChatInterface systemPrompt={systemPrompt} />
+          <div className='section-divider mx-6 md:mx-12 lg:mx-24' />
+          <Contact />
+        </main>
+
+        <ChatInterface systemPrompt={systemPrompt} />
+      </div>
+
+      {/* Print-only CV (Ctrl+P) */}
+      <PrintCV projects={projects} experience={experience} />
     </>
   );
 }

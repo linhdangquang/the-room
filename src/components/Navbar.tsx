@@ -30,6 +30,31 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Hide on scroll down, reveal on scroll up
+  useEffect(() => {
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (!navRef.current) return;
+      if (y > lastY && y > 140) {
+        gsap.to(navRef.current, {
+          yPercent: -120,
+          duration: 0.4,
+          ease: 'power2.out',
+        });
+      } else {
+        gsap.to(navRef.current, {
+          yPercent: 0,
+          duration: 0.4,
+          ease: 'power2.out',
+        });
+      }
+      lastY = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   // Detect active section using IntersectionObserver
   useEffect(() => {
     const sections = NAV_ITEMS.map((item) => document.querySelector(item.href));
@@ -128,17 +153,17 @@ export default function Navbar() {
           <MagneticButton
             as='a'
             href='#hero'
-            className='text-sm font-bold tracking-wider'
+            className='text-lg tracking-tight'
             strength={0.3}
           >
             <span
-              className='text-accent'
-              style={{ fontFamily: 'var(--font-display)' }}
+              className='text-text'
+              style={{ fontFamily: 'var(--font-display)', fontWeight: 500 }}
             >
-              LDQ
+              Linh<span className='text-accent'>.</span>
             </span>
             <span
-              className='text-text-dim ml-1 hidden md:inline'
+              className='text-text-dim ml-2 hidden md:inline'
               style={{
                 fontFamily: 'var(--font-mono)',
                 fontSize: '10px',
@@ -152,15 +177,9 @@ export default function Navbar() {
           {/* Desktop nav links */}
           <div
             ref={navLinksRef}
-            className='hidden md:flex items-center gap-8 relative'
+            className='hidden md:flex items-center gap-1 relative'
           >
-            {/* Active indicator dot */}
-            <div
-              ref={indicatorRef}
-              className='absolute -bottom-2 w-1 h-1 rounded-full bg-accent opacity-0'
-              style={{ transform: 'translateX(0)' }}
-            />
-            {NAV_ITEMS.map((item) => (
+            {NAV_ITEMS.map((item, i) => (
               <MagneticButton
                 key={item.label}
                 as='a'
@@ -169,18 +188,28 @@ export default function Navbar() {
                   e.preventDefault();
                   handleNavClick(item.href);
                 }}
-                className={`text-xs tracking-wider uppercase transition-all duration-300 ${
+                className={`px-3 py-1.5 text-[10px] tracking-[0.22em] uppercase transition-all duration-300 ${
                   activeSection === item.href
-                    ? 'text-accent'
+                    ? 'bg-accent text-bg'
                     : 'text-text-muted hover:text-accent'
                 }`}
                 strength={0.4}
               >
                 <span style={{ fontFamily: 'var(--font-mono)' }}>
+                  <span className={activeSection === item.href ? 'text-bg' : 'text-accent'}>
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span className='mx-1.5 opacity-40'>/</span>
                   {item.label}
                 </span>
               </MagneticButton>
             ))}
+            {/* Active indicator square */}
+            <div
+              ref={indicatorRef}
+              className='absolute -bottom-[9px] w-1 h-1 bg-accent opacity-0'
+              style={{ transform: 'translateX(0)' }}
+            />
           </div>
 
           {/* Theme toggle + Hamburger */}
@@ -220,31 +249,36 @@ export default function Navbar() {
           backgroundColor: 'var(--color-bg)',
         }}
       >
-        <div ref={menuItemsRef} className='flex flex-col items-center gap-8'>
-          {NAV_ITEMS.map((item) => (
+        <div ref={menuItemsRef} className='flex flex-col items-center gap-10'>
+          {NAV_ITEMS.map((item, i) => (
             <button
               key={item.label}
               onClick={() => handleNavClick(item.href)}
-              className={`text-3xl font-bold transition-colors duration-300 flex items-center gap-4 ${
+              className={`display text-5xl transition-colors duration-300 flex items-center gap-5 ${
                 activeSection === item.href
                   ? 'text-accent'
                   : 'text-text hover:text-accent'
               }`}
-              style={{ fontFamily: 'var(--font-display)' }}
+              style={{ fontWeight: 400 }}
             >
               <span
-                className={`w-3 h-0.5 bg-accent transition-all duration-300 ${
-                  activeSection === item.href ? 'opacity-100' : 'opacity-0'
-                }`}
-              />
+                className='text-xs'
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  color: 'var(--color-accent)',
+                }}
+              >
+                {String(i + 1).padStart(2, '0')}
+              </span>
               {item.label}
-              <span
-                className={`w-3 h-0.5 bg-accent transition-all duration-300 ${
-                  activeSection === item.href ? 'opacity-100' : 'opacity-0'
-                }`}
-              />
             </button>
           ))}
+          <div
+            className='mt-6 text-[9px] uppercase tracking-[0.35em] text-text-dim'
+            style={{ fontFamily: 'var(--font-mono)' }}
+          >
+            Portfolio — Vol. 2026
+          </div>
         </div>
       </div>
     </>

@@ -65,7 +65,7 @@ export default function ChatInterface({ systemPrompt }: ChatInterfaceProps) {
       {/* Toggle Button */}
       <button
         onClick={() => setIsOpen((prev) => !prev)}
-        className='fixed bottom-6 right-6 z-999 flex h-14 w-14 items-center justify-center rounded-full border border-accent/30 bg-bg-secondary shadow-[0_0_30px_var(--color-glow)] backdrop-blur-md transition-all duration-300 hover:scale-110 hover:border-accent/60 hover:shadow-[0_0_40px_var(--color-glow)]'
+        className='fixed bottom-6 right-6 z-999 flex h-14 w-14 items-center justify-center border border-accent/40 bg-bg-secondary shadow-[0_0_30px_var(--color-glow)] backdrop-blur-md transition-all duration-300 hover:scale-110 hover:border-accent/70 hover:shadow-[0_0_40px_var(--color-glow)]'
         aria-label={isOpen ? 'Close chat' : 'Open chat'}
         data-cursor-hover
       >
@@ -103,7 +103,7 @@ export default function ChatInterface({ systemPrompt }: ChatInterfaceProps) {
 
       {/* Chat Panel */}
       <div
-        className={`fixed bottom-24 right-6 z-998 flex w-95 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border bg-bg-secondary/95 shadow-[0_25px_60px_var(--color-shadow)] backdrop-blur-xl transition-all duration-500 ${
+        className={`fixed bottom-24 right-6 z-998 flex w-95 max-w-[calc(100vw-2rem)] flex-col overflow-hidden border border-border bg-bg-secondary/95 shadow-[0_25px_60px_var(--color-shadow)] backdrop-blur-xl transition-all duration-500 ${
           isOpen
             ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
             : 'pointer-events-none translate-y-4 scale-95 opacity-0'
@@ -114,31 +114,31 @@ export default function ChatInterface({ systemPrompt }: ChatInterfaceProps) {
         {/* Header */}
         <div className='flex items-center justify-between border-b border-border px-5 py-4'>
           <div className='flex items-center gap-3'>
-            <div className='relative flex h-9 w-9 items-center justify-center rounded-lg bg-accent/10'>
+            <div className='relative flex h-9 w-9 items-center justify-center border border-accent/30 bg-accent/10'>
               <span className='font-mono text-xs font-bold text-accent'>
                 AI
               </span>
-              <span className='absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-bg-secondary bg-accent' />
+              <span className='absolute -right-1 -top-1 h-2 w-2 bg-accent' />
             </div>
             <div>
-              <h3 className='font-display text-sm font-semibold text-text'>
-                Portfolio Assistant
+              <h3 className='display text-sm font-medium text-text'>
+                Correspondence Desk
               </h3>
-              <p className='text-xs text-text-muted'>
+              <p className='font-mono text-[10px] uppercase tracking-[0.15em] text-text-muted'>
                 {isLoading ? (
-                  <span className='flex items-center gap-1'>
-                    <span className='inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-accent' />
-                    Thinking...
+                  <span className='flex items-center gap-1.5'>
+                    <span className='inline-block h-1.5 w-1.5 animate-pulse bg-accent' />
+                    Setting type
                   </span>
                 ) : (
-                  'Ask about my work'
+                  'Answered by Gemini'
                 )}
               </p>
             </div>
           </div>
           <button
             onClick={() => setIsOpen(false)}
-            className='flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-bg-tertiary hover:text-text'
+            className='flex h-8 w-8 items-center justify-center border border-border text-text-muted transition-colors hover:border-accent/40 hover:text-text'
             aria-label='Close chat'
           >
             <svg
@@ -165,7 +165,7 @@ export default function ChatInterface({ systemPrompt }: ChatInterfaceProps) {
         >
           {messages.length === 0 && (
             <div className='flex flex-1 flex-col items-center justify-center gap-4 py-8'>
-              <div className='flex h-14 w-14 items-center justify-center rounded-2xl border border-border bg-bg-tertiary'>
+              <div className='flex h-14 w-14 items-center justify-center border border-border bg-bg-tertiary'>
                 <svg
                   viewBox='0 0 24 24'
                   fill='none'
@@ -181,10 +181,10 @@ export default function ChatInterface({ systemPrompt }: ChatInterfaceProps) {
                 </svg>
               </div>
               <div className='text-center'>
-                <p className='mb-1 font-display text-sm font-medium text-text'>
-                  Hi! I'm Linh's AI assistant
+                <p className='mb-1 display text-sm font-medium text-text'>
+                  Letters to the editor
                 </p>
-                <p className='text-xs leading-relaxed text-text-muted'>
+                <p className='font-mono text-[10px] uppercase tracking-[0.15em] text-text-muted leading-loose'>
                   Ask me about projects, tech stack,
                   <br />
                   experience, or anything else!
@@ -200,7 +200,7 @@ export default function ChatInterface({ systemPrompt }: ChatInterfaceProps) {
                   <button
                     key={prompt}
                     onClick={() => handleQuickPrompt(prompt)}
-                    className='rounded-full border border-border bg-bg-tertiary px-3 py-1.5 font-mono text-[10px] text-text-muted transition-all hover:border-accent/40 hover:text-accent'
+                    className='border border-border bg-bg-tertiary px-3 py-1.5 font-mono text-[10px] text-text-muted transition-all hover:border-accent/50 hover:text-accent'
                   >
                     {prompt}
                   </button>
@@ -222,17 +222,17 @@ export default function ChatInterface({ systemPrompt }: ChatInterfaceProps) {
                 className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
               >
                 {isStreamingPlaceholder ? (
-                  <div className='flex items-center gap-1.5 rounded-2xl border border-border bg-bg-tertiary px-4 py-3'>
-                    <span className='h-1.5 w-1.5 animate-bounce rounded-full bg-accent [animation-delay:0ms]' />
-                    <span className='h-1.5 w-1.5 animate-bounce rounded-full bg-accent [animation-delay:150ms]' />
-                    <span className='h-1.5 w-1.5 animate-bounce rounded-full bg-accent [animation-delay:300ms]' />
+                  <div className='flex items-center gap-1.5 border border-border bg-bg-tertiary px-4 py-3'>
+                    <span className='h-1.5 w-1.5 animate-bounce bg-accent [animation-delay:0ms]' />
+                    <span className='h-1.5 w-1.5 animate-bounce bg-accent [animation-delay:150ms]' />
+                    <span className='h-1.5 w-1.5 animate-bounce bg-accent [animation-delay:300ms]' />
                   </div>
                 ) : (
                   <div
-                    className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed ${
+                    className={`max-w-[85%] px-4 py-2.5 text-[13px] leading-relaxed ${
                       isUser
-                        ? 'rounded-br-md bg-accent text-bg font-medium'
-                        : 'rounded-bl-md border border-border bg-bg-tertiary text-text'
+                        ? 'bg-accent text-bg font-medium'
+                        : 'border border-border bg-bg-tertiary text-text'
                     }`}
                   >
                     {!isUser ? (
@@ -255,7 +255,7 @@ export default function ChatInterface({ systemPrompt }: ChatInterfaceProps) {
 
         {/* Input area */}
         <div className='border-t border-border p-3'>
-          <div className='flex items-center gap-2 rounded-xl border border-border bg-bg-tertiary px-3 py-2 transition-colors focus-within:border-accent/40'>
+          <div className='flex items-center gap-2 border border-border bg-bg-tertiary px-3 py-2 transition-colors focus-within:border-accent/50'>
             <textarea
               ref={inputRef}
               value={input}
@@ -270,7 +270,7 @@ export default function ChatInterface({ systemPrompt }: ChatInterfaceProps) {
               {isLoading ? (
                 <button
                   onClick={stopGeneration}
-                  className='flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-500/20 text-red-400 transition-colors hover:bg-red-500/30'
+                  className='flex h-8 w-8 shrink-0 items-center justify-center bg-red-500/20 text-red-400 transition-colors hover:bg-red-500/30'
                   aria-label='Stop generating'
                 >
                   <svg
@@ -285,7 +285,7 @@ export default function ChatInterface({ systemPrompt }: ChatInterfaceProps) {
                 <button
                   onClick={handleSend}
                   disabled={!input.trim()}
-                  className='flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-bg transition-all hover:bg-accent-hover disabled:opacity-30 disabled:hover:bg-accent'
+                  className='flex h-8 w-8 shrink-0 items-center justify-center bg-accent text-bg transition-all hover:bg-accent-hover disabled:opacity-30 disabled:hover:bg-accent'
                   aria-label='Send message'
                 >
                   <svg
@@ -325,7 +325,7 @@ function formatAssistantMessage(text: string): string {
     )
     .replace(
       /`([^`]+)`/g,
-      '<code class="rounded bg-bg px-1 py-0.5 font-mono text-[11px] text-accent/80">$1</code>',
+      '<code class="font-mono text-[11px] text-accent/80">$1</code>',
     )
     .replace(/\n/g, '<br/>');
 }

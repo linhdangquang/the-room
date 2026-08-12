@@ -91,6 +91,7 @@ export default function CustomCursor() {
 
     gsap.to(ringRef.current, {
       scale: isHovering ? 2.5 : 1,
+      rotate: isHovering ? 45 : 0,
       borderColor: isHovering ? accentColor : ringColor,
       duration: 0.4,
       ease: 'power3.out',
@@ -122,7 +123,6 @@ export default function CustomCursor() {
           height: 8,
           marginLeft: -4,
           marginTop: -4,
-          borderRadius: '50%',
           backgroundColor: 'var(--color-cursor-dot)',
           opacity: isVisible ? 1 : 0,
           transition: 'opacity 0.3s',
@@ -137,7 +137,6 @@ export default function CustomCursor() {
           height: 36,
           marginLeft: -18,
           marginTop: -18,
-          borderRadius: '50%',
           border: '1px solid var(--color-cursor-ring)',
           opacity: isVisible ? 1 : 0,
           transition: 'opacity 0.3s',

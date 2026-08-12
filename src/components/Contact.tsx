@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap, useGSAP } from '../hooks/useGSAP';
 import MagneticButton from './MagneticButton';
+import { wmWords } from './WmWords';
 
 const SOCIALS = [
-  { name: 'GitHub', url: 'https://github.com/dangquanglinh', icon: 'GH' },
+  { name: 'GitHub', url: 'https://github.com/linhdangquang', icon: 'GH' },
   {
     name: 'LinkedIn',
-    url: 'https://linkedin.com/in/dangquanglinh',
+    url: 'https://linkedin.com/in/linhdangquang',
     icon: 'LI',
   },
 ];
@@ -60,32 +61,40 @@ export default function Contact() {
       id='contact'
       className='py-24 md:py-40 px-6 md:px-12 lg:px-24 relative'
     >
+      {/* Running head */}
+      <div className='running-head'>No. 04 — Correspondence</div>
+
       {/* Section label */}
-      <div className='flex items-center gap-4 mb-16 reveal-up'>
-        <span
-          className='text-xs tracking-[0.3em] uppercase text-accent'
-          style={{ fontFamily: 'var(--font-mono)' }}
-        >
-          04
+      <div className='section-label mb-16 reveal-up'>
+        <span className='index'>(04)</span>
+        <span className='label'>Contact</span>
+        <span className='rule' />
+      </div>
+
+      {/* Availability status */}
+      <div className='reveal-up mb-8 flex items-center gap-3'>
+        <span className='relative flex h-2 w-2'>
+          <span className='absolute inline-flex h-full w-full animate-ping bg-accent opacity-50' />
+          <span className='relative inline-flex h-2 w-2 bg-accent' />
         </span>
-        <div className='h-px w-12 bg-accent' />
         <span
-          className='text-xs tracking-[0.3em] uppercase text-text-muted'
+          className='text-[11px] uppercase tracking-[0.25em] text-text-muted'
           style={{ fontFamily: 'var(--font-mono)' }}
         >
-          Contact
+          Available for new opportunities
         </span>
       </div>
 
       {/* Big CTA heading */}
       <div className='reveal-up mb-12'>
-        <h2
-          className='text-4xl md:text-6xl lg:text-8xl font-bold leading-tight'
-          style={{ fontFamily: 'var(--font-display)' }}
-        >
-          Let's work
-          <br />
-          <span className='text-accent'>together</span>.
+        <h2 className='wm display text-5xl md:text-7xl lg:text-[7rem] font-light leading-[1.04] tracking-[-0.01em]'>
+          <span className='wm-line'>{wmWords("Let's work")}</span>
+          <span className='wm-line'>
+            <span className='wm-word'>
+              <span className='serif-it'>together</span>
+            </span>
+            <span className='wm-word'>.</span>
+          </span>
         </h2>
       </div>
 
@@ -94,18 +103,6 @@ export default function Contact() {
         Got a project in mind? I'm always open to discussing new opportunities,
         creative ideas, or just having a chat about technology.
       </p>
-
-      {/* Phone */}
-      <div className='reveal-up mb-6'>
-        <a
-          href='tel:+84387708931'
-          className='inline-flex items-center gap-3 text-sm text-text-muted hover:text-accent transition-colors duration-300'
-          style={{ fontFamily: 'var(--font-mono)' }}
-        >
-          <span className='w-1.5 h-1.5 rounded-full bg-accent' />
-          (+84) 387-708-931
-        </a>
-      </div>
 
       {/* Email CTA */}
       <div className='reveal-up mb-16'>
@@ -116,7 +113,7 @@ export default function Contact() {
           strength={0.2}
           data-cursor-text='Mail'
         >
-          <span className='border-b border-text-dim group-hover:border-accent transition-colors duration-500 pb-1'>
+          <span className='underline-sweep pb-1'>
             dangquanglinh48@gmail.com
           </span>
           <svg
@@ -135,49 +132,121 @@ export default function Contact() {
         </MagneticButton>
       </div>
 
-      {/* Bottom bar: socials + time */}
-      <div className='reveal-up flex flex-col md:flex-row items-start md:items-center justify-between gap-8 pt-8 border-t border-border'>
-        {/* Social links */}
-        <div className='flex items-center gap-6'>
-          {SOCIALS.map((social) => (
-            <MagneticButton
-              key={social.name}
-              as='a'
-              href={social.url}
-              target='_blank'
-              className='text-xs tracking-wider uppercase text-text-dim hover:text-accent transition-colors duration-300'
-              strength={0.4}
+      {/* Classifieds block */}
+      <div className='reveal-up mb-16 border border-border max-w-xl relative'>
+        <div className='flex items-center justify-between px-5 py-3 bg-accent text-bg'>
+          <span
+            className='text-[9px] uppercase tracking-[0.3em]'
+            style={{ fontFamily: 'var(--font-mono)' }}
+          >
+            Correspondence
+          </span>
+          <span
+            className='text-[9px] uppercase tracking-[0.2em]'
+            style={{ fontFamily: 'var(--font-mono)' }}
+          >
+            Inquiries welcome
+          </span>
+        </div>
+        <div className='relative px-5 py-4'>
+          <div
+            className='stamp absolute -top-3 -right-3 text-[7px] py-1! px-2! z-10'
+            style={{ rotate: '6deg' }}
+          >
+            ★ Open
+          </div>
+          <div className='classified-row'>
+            <span
+              className='text-[10px] uppercase tracking-[0.25em] text-text-dim'
+              style={{ fontFamily: 'var(--font-mono)' }}
             >
-              <span style={{ fontFamily: 'var(--font-mono)' }}>
+              Email
+            </span>
+            <a
+              href='mailto:dangquanglinh48@gmail.com'
+              className='text-[13px] text-text hover:text-accent transition-colors duration-300'
+              style={{ fontFamily: 'var(--font-mono)' }}
+              data-cursor-hover
+            >
+              dangquanglinh48@gmail.com
+            </a>
+          </div>
+          <div className='classified-row'>
+            <span
+              className='text-[10px] uppercase tracking-[0.25em] text-text-dim'
+              style={{ fontFamily: 'var(--font-mono)' }}
+            >
+              Phone
+            </span>
+            <a
+              href='tel:+84387708931'
+              className='text-[13px] text-text hover:text-accent transition-colors duration-300 tabular-nums'
+              style={{ fontFamily: 'var(--font-mono)' }}
+              data-cursor-hover
+            >
+              (+84) 387-708-931
+            </a>
+          </div>
+          {SOCIALS.map((social) => (
+            <div key={social.name} className='classified-row'>
+              <span
+                className='text-[10px] uppercase tracking-[0.25em] text-text-dim'
+                style={{ fontFamily: 'var(--font-mono)' }}
+              >
                 {social.name}
               </span>
-            </MagneticButton>
+              <a
+                href={social.url}
+                target='_blank'
+                rel='noreferrer'
+                className='text-[13px] text-text hover:text-accent transition-colors duration-300'
+                style={{ fontFamily: 'var(--font-mono)' }}
+                data-cursor-hover
+              >
+                [{social.url.replace('https://', '')}]
+              </a>
+            </div>
           ))}
-        </div>
-
-        {/* Local time */}
-        <div
-          className='text-xs text-text-dim tracking-wider'
-          style={{ fontFamily: 'var(--font-mono)' }}
-        >
-          Local time — {time}
+          <div className='classified-row'>
+            <span
+              className='text-[10px] uppercase tracking-[0.25em] text-text-dim'
+              style={{ fontFamily: 'var(--font-mono)' }}
+            >
+              Status
+            </span>
+            <span
+              className='text-[13px] text-text flex items-center gap-2.5'
+              style={{ fontFamily: 'var(--font-mono)' }}
+            >
+              <span className='relative flex h-1.5 w-1.5'>
+                <span className='absolute inline-flex h-full w-full animate-ping bg-accent opacity-50' />
+                <span className='relative inline-flex h-1.5 w-1.5 bg-accent' />
+              </span>
+              Available — Hanoi, VN
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* Footer */}
-      <div className='mt-16 pt-8 border-t border-border flex flex-col md:flex-row items-start md:items-center justify-between gap-4 reveal-up'>
+      {/* Colophon */}
+      <div className='reveal-up mt-16 pt-8 border-t border-border flex flex-col md:flex-row items-start md:items-center justify-between gap-3'>
         <span
-          className='text-xs text-text-dim'
+          className='text-[10px] text-text-dim'
           style={{ fontFamily: 'var(--font-mono)' }}
         >
-          &copy; {new Date().getFullYear()} Linh Dang Quang. All rights
-          reserved.
+          &copy; {new Date().getFullYear()} Linh Dang Quang — Hanoi, Vietnam
         </span>
         <span
-          className='text-xs text-text-dim'
+          className='text-[10px] text-text-dim'
           style={{ fontFamily: 'var(--font-mono)' }}
         >
-          Crafted with Astro + React + GSAP
+          Set in Fraunces &amp; Inter · Printed with Astro + GSAP
+        </span>
+        <span
+          className='text-[10px] text-text-dim tracking-[0.2em] uppercase'
+          style={{ fontFamily: 'var(--font-mono)' }}
+        >
+          Local time — {time}
         </span>
       </div>
     </section>

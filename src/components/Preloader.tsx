@@ -61,31 +61,30 @@ export default function Preloader({ onComplete }: { onComplete: () => void }) {
     >
       {/* Logo / Name */}
       <div
-        className="mb-12 text-sm tracking-[0.3em] uppercase"
+        className="mb-12 flex items-center gap-3 text-[10px] tracking-[0.35em] uppercase"
         style={{
           fontFamily: 'var(--font-mono)',
           color: 'var(--color-text-muted)',
         }}
       >
-        Linh Dang Quang
+        <span className="w-1.5 h-1.5 bg-accent" />
+        Linh Dang Quang <span className="text-text-dim">— Vol. 2026</span>
       </div>
 
       {/* Counter */}
-      <div className="relative mb-8">
+      <div className="relative mb-10">
         <span
           ref={counterRef}
-          className="text-7xl md:text-9xl font-bold tabular-nums"
-          style={{
-            fontFamily: 'var(--font-display)',
-            color: 'var(--color-text)',
-          }}
+          className="display text-7xl md:text-9xl font-light tabular-nums"
+          style={{ color: 'var(--color-text)' }}
         >
           {counter}
         </span>
         <span
-          className="text-2xl md:text-4xl font-light ml-1"
+          className="text-2xl md:text-4xl ml-1"
           style={{
-            fontFamily: 'var(--font-display)',
+            fontFamily: 'var(--font-serif)',
+            fontStyle: 'italic',
             color: 'var(--color-accent)',
           }}
         >
@@ -93,13 +92,30 @@ export default function Preloader({ onComplete }: { onComplete: () => void }) {
         </span>
       </div>
 
-      {/* Progress Bar */}
-      <div className="w-48 h-[1px] bg-border overflow-hidden">
-        <div
-          ref={progressBarRef}
-          className="h-full w-0"
-          style={{ backgroundColor: 'var(--color-accent)' }}
-        />
+      {/* Press run progress */}
+      <div className="w-64 md:w-72">
+        <div className="flex items-center justify-between mb-2 text-[9px] tracking-[0.3em] uppercase">
+          <span
+            style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-text-dim)' }}
+          >
+            Paper feed
+          </span>
+          <span
+            style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-text-dim)' }}
+          >
+            Press run
+          </span>
+        </div>
+        <div className="relative h-[2px] bg-border">
+          {/* Registration marks at each end */}
+          <span className="absolute -left-1 -top-[5px] w-px h-[12px] bg-text-dim" />
+          <span className="absolute -right-1 -top-[5px] w-px h-[12px] bg-text-dim" />
+          <div
+            ref={progressBarRef}
+            className="h-full w-0"
+            style={{ backgroundColor: 'var(--color-accent)' }}
+          />
+        </div>
       </div>
     </div>
   );
