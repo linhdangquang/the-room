@@ -1,33 +1,31 @@
 ---
-import { getCollection } from 'astro:content';
-import { marked } from 'marked';
-import App from '../components/App';
-import Layout from '../layouts/Layout.astro';
-
-// Fetch and sort projects
-const projectEntries = await getCollection('projects');
-const sortedProjects = projectEntries.sort((a, b) => a.data.order - b.data.order);
-
-const projects = sortedProjects.map((entry) => ({
-  slug: entry.id,
-  ...entry.data,
-  body: marked.parse(entry.body || '', { async: false }) as string,
-}));
-
-// Fetch and sort experience
-const experienceEntries = await getCollection('experience');
-const sortedExperience = experienceEntries.sort((a, b) => a.data.order - b.data.order);
-
-const experience = sortedExperience.map((entry) => ({
-  ...entry.data,
-  body: marked.parse(entry.body || '', { async: false }) as string,
-}));
 ---
 
-<Layout>
-  <App
-    client:load
-    projects={projects}
-    experience={experience}
-  />
-</Layout>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DEAD</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+      }
+      body {
+        display: grid;
+        place-items: center;
+      }
+      h1 {
+        margin: 0;
+        color: #fff;
+        font: 700 clamp(4rem, 20vw, 16rem) / 1 system-ui, sans-serif;
+        letter-spacing: 0.1em;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>DEAD</h1>
+  </body>
+</html>
