@@ -26,3 +26,7 @@ pnpm-debug.log*
 
 # codegraph local index
 .codegraph/
+
+# local design previews and browser checks
+.impeccable/build/
+.taste-skill/

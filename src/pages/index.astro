@@ -1,39 +1,323 @@
 ---
+import fallback from '../../assets/plates/bloom.png';
+import preview from '../../assets/plates/bloom.webp';
+
 const year = new Date().getFullYear();
+const description = 'Spin a pinwheel of fluted glass petals in this interactive 3D artwork.';
 ---
 
-<html lang="en">
+<html lang="en" data-type="software">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#010101" />
+    <meta name="description" content={description} />
+    <meta property="og:title" content="DEAD" />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="preload" href="/fonts/dead-display.woff2" as="font" type="font/woff2" crossorigin />
     <title>DEAD</title>
-    <style>
-      html,
-      body {
-        margin: 0;
-        height: 100%;
-        background: #000;
-      }
-      body {
-        display: grid;
-        place-items: center;
-      }
-      h1 {
-        margin: 0;
-        color: #fff;
-        font: 700 clamp(4rem, 20vw, 16rem) / 1 system-ui, sans-serif;
-        letter-spacing: 0.1em;
-      }
-      p {
-        margin: 1rem 0 0;
-        color: #666;
-        font: 400 1.25rem / 1 system-ui, sans-serif;
-        letter-spacing: 0.3em;
-      }
-    </style>
   </head>
   <body>
-    <h1>DEAD</h1>
-    <p>{year}</p>
+    <main>
+      <section class="hero hero--centred" aria-labelledby="title" data-enter>
+        <picture class="layer">
+          <source srcset={preview.src} type="image/webp" />
+          <img src={fallback.src} width={fallback.width} height={fallback.height}
+              alt="Fluted ice-blue glass petals folded like a pinwheel around a dark glass bead." />
+        </picture>
+        <canvas class="layer" aria-hidden="true"></canvas>
+        <div class="wrap">
+          <div class="hero-text">
+            <h1 id="title">DEAD</h1>
+            <time datetime={String(year)}>{year}</time>
+            <div class="tools">
+              <button type="button" class="btn playback" aria-label="Pause rotation" title="Pause rotation">
+                <svg viewBox="0 0 32 32" aria-hidden="true">
+                  <path class="pause" d="M11 7v18M21 7v18" />
+                  <path class="play" d="M9 6l16 10L9 26Z" />
+                </svg>
+              </button>
+              <button type="button" class="btn reset" aria-label="Reset view" title="Reset view">
+                <svg viewBox="0 0 32 32" aria-hidden="true">
+                  <path d="M10 5H7a5.5 5.5 0 0 0 0 11h23M21 7l9 9-9 9" />
+                </svg>
+              </button>
+            </div>
+            <div class="controls" role="group" tabindex="0"
+              aria-label="3D glass flower. Drag around the center or use Left and Right to spin. Use Up and Down to tilt. Press Home to reset.">
+              <button type="button" class="btn left" aria-label="Rotate left">
+                <svg viewBox="0 0 64 24" aria-hidden="true"><path d="M62 12H2M12 2 2 12l10 10" /></svg>
+              </button>
+              <span>Drag to rotate</span>
+              <button type="button" class="btn right" aria-label="Rotate right">
+                <svg viewBox="0 0 64 24" aria-hidden="true"><path d="M2 12h60M52 2l10 10-10 10" /></svg>
+              </button>
+              <output></output>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script>
+      import { mountFlower } from '../interaction';
+
+      const date = document.querySelector('time')!;
+      date.dateTime = date.textContent = String(new Date().getFullYear());
+      mountFlower(document.querySelector<HTMLElement>('.hero')!);
+    </script>
   </body>
 </html>
+
+<style>
+  @font-face {
+    font-family: 'Dead Display';
+    src: url('/fonts/dead-display.woff2') format('woff2');
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: 'Wix Madefor Display';
+    src: url('/fonts/wix.woff2') format('woff2');
+    font-weight: 700;
+    font-display: swap;
+  }
+
+  body {
+    margin: 0;
+    background: #010101;
+    color: #fffef5;
+    font: 700 1rem/1 'Wix Madefor Display', sans-serif;
+  }
+
+  .hero {
+    --gutter: max(64px, 5.14vw);
+    --top: max(3.25rem, 7.33svh);
+    --size: min(90svh, 94vw);
+    position: relative;
+    height: 100vh;
+    height: 100svh;
+  }
+
+  .hero::after {
+    content: '';
+    position: absolute;
+    inset: max(10px, 2.5svh) max(10px, 2.22vw);
+    border: solid #9b9b99;
+    border-width: max(3px, 1vmin - 1px) min(1.15vw, 1.8svh);
+    border-image: linear-gradient(#a1a19f, #9b9b99 3px, #9b9b99 calc(100% - 3px), #858584) 1;
+    box-shadow: inset 0 0 1px 1px #80807d, 0 0 1px 1px #565654;
+    pointer-events: none;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    margin-inline: var(--gutter);
+  }
+
+  .hero-text {
+    display: grid;
+    height: 100%;
+    place-items: center;
+  }
+
+  time,
+  .tools {
+    position: absolute;
+    top: var(--top);
+    translate: 0 -50%;
+  }
+
+  time {
+    left: 0;
+    font-size: clamp(1rem, 2.67vmin, 2rem);
+    letter-spacing: -.03em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tools {
+    right: 0;
+    display: flex;
+    gap: 6px;
+  }
+
+  .tools svg {
+    width: clamp(24px, 3.55vmin, 38px);
+  }
+
+  .playback:not(.paused) .play,
+  .playback.paused .pause {
+    display: none;
+  }
+
+  h1 {
+    position: absolute;
+    display: flex;
+    justify-content: center;
+    box-sizing: border-box;
+    margin: 0;
+    width: 100%;
+    padding-left: .1em;
+    translate: 0 .02em;
+    font: 400 min(20vw, 26.667svh)/1 'Dead Display', 'Times New Roman', serif;
+    color: #fffef0;
+    text-shadow: 0 1px .025em rgb(0 12 16 / 42%);
+  }
+
+  .layer {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  picture {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  picture img {
+    width: var(--size);
+    height: auto;
+  }
+
+  canvas {
+    box-sizing: border-box;
+    padding: calc((100svh - var(--size)) / 2) calc((100vw - var(--size)) / 2);
+    object-fit: contain;
+  }
+
+  .ready {
+    cursor: grab;
+    user-select: none;
+    touch-action: pinch-zoom;
+  }
+
+  .dragging {
+    cursor: grabbing;
+  }
+
+  .hero:not(.ready) canvas {
+    visibility: hidden;
+  }
+
+  .hero:not(.ready) :is(.tools, .controls),
+  .ready picture {
+    display: none;
+  }
+
+  .controls {
+    position: absolute;
+    bottom: max(4svh, 8.5svh - 22px);
+    display: flex;
+    align-items: center;
+    gap: clamp(8px, 1.4vw, 24px);
+    text-transform: uppercase;
+    font-size: clamp(.8125rem, 2.1vmin, 1.375rem);
+    letter-spacing: -.02em;
+    white-space: nowrap;
+  }
+
+  .btn {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  svg {
+    width: clamp(40px, 7vmin, 80px);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .btn:hover, .btn:focus-visible {
+    color: #79e5fb;
+  }
+
+  :focus-visible {
+    outline: 2px solid #79e5fb;
+    outline-offset: 3px;
+  }
+
+  output {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  ::selection {
+    background: #a2ebff;
+    color: #010101;
+  }
+
+  @media (max-aspect-ratio: 1) {
+    .hero::after {
+      inset: 3vw;
+      border-width: 1.3vw;
+    }
+  }
+
+  @media (max-aspect-ratio: 4/5) {
+    .controls {
+      bottom: calc(12.22svh - 22px);
+    }
+  }
+
+  @media (max-width: 639px) {
+    .hero {
+      --gutter: 24px;
+    }
+
+    time { padding-left: 1.5vw; }
+  }
+
+  @media (max-height: 520px) {
+    .hero {
+      --top: 12svh;
+      --size: min(76svh, 94vw);
+    }
+
+    .controls {
+      bottom: 4svh;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .layer {
+      animation: open .85s cubic-bezier(.22, 1, .36, 1);
+    }
+
+    .btn, svg {
+      transition: color .2s, transform .2s;
+    }
+
+    .left:hover svg { transform: translateX(-4px); }
+    .right:hover svg { transform: translateX(4px); }
+    .reset:hover svg { transform: translateX(3px); }
+    .btn:active { transform: scale(.93); }
+  }
+
+  @keyframes open {
+    from { transform: scale(.93); opacity: .5; }
+  }
+</style>
