@@ -29,6 +29,7 @@ const canonical = new URL(paths[lang], Astro.site);
     ))}
     <link rel="alternate" hreflang="x-default" href={Astro.site} />
     <link rel="icon" href="/cat.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
     <header>
@@ -40,12 +41,12 @@ const canonical = new URL(paths[lang], Astro.site);
       </nav>
       <div class="tools">
       <a class="language" href={paths[other]} hreflang={other} aria-label={t.switchLanguage} title={t.switchLanguage}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+        <svg class="px" viewBox="0 0 12 12" aria-hidden="true"><path fill-rule="evenodd" d="M0 0h12v9H7l-3 3V9H0zM5 2h2v1H5zM4 3h1v3H4zM7 3h1v3H7zM5 4h2v1H5z"/></svg>
         {other.toUpperCase()}
       </a>
       <button id="light" aria-label={t.night} aria-pressed="false">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
-        <svg viewBox="0 0 24 24"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></svg>
+        <svg class="px" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 0h2v2H5zM5 10h2v2H5zM0 5h2v2H0zM10 5h2v2h-2zM1 1h2v2H1zM9 1h2v2H9zM1 9h2v2H1zM9 9h2v2H9zM4 4h4v4H4z"/></svg>
+        <svg class="px" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 1h4v1H5zM4 2h3v1H4zM3 3h3v1H3zM3 4h2v4H3zM3 8h3v1H3zM4 9h3v1H4zM5 10h4v1H5zM9 3h1v1H9zM10 7h1v1h-1z"/></svg>
       </button>
       </div>
     </header>
@@ -63,11 +64,11 @@ const canonical = new URL(paths[lang], Astro.site);
     </main>
     <footer>
       <div class="clock"><i></i>{t.city} <time></time></div>
-      <span class="hint"><svg viewBox="0 0 24 24"><path d="M6 8l-4 4 4 4m12-8 4 4-4 4M2 12h20"/></svg>{t.hint}</span>
-      <button id="reset"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></svg>{t.reset}</button>
+      <span class="hint"><svg class="px" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3h2v2H3zM1 5h2v2H1zM3 7h2v2H3zM7 3h2v2H7zM9 5h2v2H9zM7 7h2v2H7zM3 5h6v2H3z"/></svg>{t.hint}</span>
+      <button id="reset"><svg class="px" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 0h2v3H5zM5 9h2v3H5zM0 5h3v2H0zM9 5h3v2H9zM5 5h2v2H5z"/></svg>{t.reset}</button>
     </footer>
     <dialog id="about" aria-labelledby="bio-title">
-      <a class="close" href="#" aria-label={t.close}>×</a>
+      <a class="close" href="#" aria-label={t.close}><svg class="px" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1h2v2H1zM3 3h2v2H3zM5 5h2v2H5zM7 3h2v2H7zM9 1h2v2H9zM3 7h2v2H3zM1 9h2v2H1zM7 7h2v2H7zM9 9h2v2H9z"/></svg></a>
       <img src="/cat.svg" width="64" height="64" alt="" />
       <h2 id="bio-title">{t.hello}</h2>
       <p>{t.bio}</p>
@@ -96,6 +97,7 @@ const canonical = new URL(paths[lang], Astro.site);
   nav,.hint{position:absolute;left:50%;translate:-50% 0;display:flex;gap:clamp(20px,3vw,58px);white-space:nowrap}
   nav a,button,.hint,.clock{min-height:44px;display:flex;align-items:center;gap:9px}
   svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .px{fill:currentColor;stroke:none;shape-rendering:crispEdges}
   .tools,.language{display:flex;align-items:center;gap:18px}
   .language{gap:5px;min-height:44px;min-width:44px;justify-content:center;font:600 13px Arial,sans-serif}
   .language svg{width:18px}
