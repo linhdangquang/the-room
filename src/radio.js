@@ -1,3 +1,5 @@
+import { renderEffect } from './effects.js';
+
 // A filtered noise bed with short, randomly timed sounds. No audio downloads.
 function ambience(ctx, station, output) {
   const mix = ctx.createGain();
@@ -93,6 +95,8 @@ export function setupRadio() {
   const toggle=document.querySelector('#audio');
   const tune=document.querySelector('#tune');
   const error=panel.querySelector('[role=status]');
+  const clips=new Map();
+  let lastEffect=-1;
   let ctx, output, fade, playing;
   let station='rain', enabled=true;
   try {
@@ -114,6 +118,7 @@ export function setupRadio() {
     const next=active ? station : null;
     if (playing!==next) {
       fade?.();
+      output?.gain.setTargetAtTime(active ? volume.valueAsNumber/100 : 0,ctx.currentTime,.015);
       fade=active ? ambience(ctx,station,output) : null;
       playing=next;
     }
@@ -125,7 +130,24 @@ export function setupRadio() {
     toggle.title=active ? toggle.dataset.stop : toggle.dataset.start;
     toggle.setAttribute('aria-label',toggle.title);
     toggle.classList.toggle('playing',active);
-    document.querySelector('#radio').classList.toggle('playing',active);
+  }
+  function effect(name) {
+    if (!enabled || document.hidden || !ctx || !volume.valueAsNumber) return;
+    const now=ctx.currentTime;
+    const cooldown=name==='turn' ? .4 : name==='in' || name==='out' ? .15 : .035;
+    if (now-lastEffect<cooldown) return;
+    lastEffect=now;
+    if (!clips.has(name)) {
+      const samples=renderEffect(name,ctx.sampleRate);
+      const buffer=ctx.createBuffer(1,samples.length,ctx.sampleRate);
+      buffer.copyToChannel(samples,0);
+      clips.set(name,buffer);
+    }
+    const source=ctx.createBufferSource();
+    source.buffer=clips.get(name);
+    source.playbackRate.value=.96+Math.random()*.08;
+    source.connect(output);
+    source.start();
   }
   function start() {
     if (!enabled || document.hidden) return;
@@ -180,4 +202,5 @@ export function setupRadio() {
   });
   sync();
   start();
+  return effect;
 }

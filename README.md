@@ -1,29 +1,42 @@
 # dqlinh.dev · The Room
 
-Portfolio Astro với góc làm việc 3D tương tác. Kéo hoặc dùng phím mũi tên để
-xoay, nhấn `Home` để đặt lại. Màn hình mở GitHub, sổ tay mở giới thiệu, đèn
-chuyển giữa ngày và đêm. Chạm vào chú mèo để đánh thức nó.
-Thanh điều hướng hoạt động độc lập với WebGL.
+An Astro portfolio featuring an interactive 3D workspace. If WebGL is unavailable
+or the scene fails to load, the page shows a static image of the room. The
+navigation bar works independently of WebGL.
 
-Chạy `pnpm install`, `pnpm dev`, `node --test` và `pnpm build`.
-Thư mục xuất bản là `dist/`. `pnpm run deploy` triển khai bằng Wrangler.
-`dqlinh.dev` được phục vụ qua Worker route (DNS vẫn quản lý bên ngoài);
-`linhdq.site` vẫn gắn làm custom domain của cùng Worker.
+## Room controls
 
-- `src/pages/[...lang].astro`: tiếng Anh mặc định tại `/` và tiếng Việt tại `/vi/`.
-- `src/i18n.js`: bản dịch giao diện và phần giới thiệu.
-- `src/room.js`: cảnh Three.js, ánh sáng và điều khiển góc nhìn.
-- `src/interaction.js`: giờ Hà Nội, hộp thoại, nút đổi ánh sáng.
-- `sculta eval --strict --scene --out public/lamp.glb assets/lamp.sculta`
-  xuất lại đèn bàn. Giữ các tên bộ phận khi sửa.
-- Khi thay đổi cảnh, chụp lại canvas trong suốt cho `public/room.webp`,
-  `public/night.webp` và trang ban ngày cho `public/share.jpg` và `public/share-en.jpg`.
+- **View:** Drag or use the arrow keys to rotate. Zoom with the mouse wheel, a two-finger pinch, the zoom buttons, or `+` and `-`. Press `Home` or `0` to reset both the angle and zoom.
+- **Mobile page zoom:** When the browser is zoomed in, pinching and panning control the page. Room gestures resume at 100% browser zoom.
+- **Desk:** Select the monitor to open GitHub or the notebook to open the About dialog. Tap the cat to wake it up.
+- **Discovery:** Hover or focus an object to reveal its label. On touch devices, a brief preview runs once per session and stops on interaction. Reduced motion skips the preview.
+- **Sound effects:** Room actions share the radio volume and mute button. Camera sounds are rate-limited during continuous input.
+- **Lighting:** Use the lamp to switch between day and night. The lighting controls also offer an automatic mode that follows Hanoi time, with dawn from 05:00 to 07:00 and dusk from 17:00 to 19:00. The selected mode persists across language changes during the session.
+- **Weather:** The window shows Hanoi weather from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Weather updates every 15 minutes while the page is visible. If the connection drops, the room still follows Hanoi time in automatic mode.
+- **Radio:** By default, the radio tries to play rain at 20% volume on page load. If the browser blocks autoplay, playback waits for the first interaction. Use the speaker button to turn sound on or off. Select the station name or the radio to adjust the volume or choose rain, birds, or café sounds. The browser remembers the station, volume, and on/off setting on this device when local storage is available.
+- **Motion:** The pause button controls the coffee steam and the cat’s tail movements, yawns, and changes of pose. These animations pause automatically when the device requests reduced motion.
 
-## Tương tác trong phòng
+## Development and deployment
 
-- Zoom bằng con lăn, chụm hai ngón, các nút hoặc phím `+` / `-`. Nhấn `Home` hoặc `0` để đặt lại cả góc nhìn và mức zoom.
-- Cửa sổ hiển thị thời tiết Hà Nội từ [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), cập nhật mỗi 15 phút khi trang hiển thị. Nếu mất kết nối, phòng vẫn hoạt động theo giờ Hà Nội.
-- Radio thử phát tiếng mưa ở mức 20% khi mở trang. Nếu trình duyệt chặn tự phát, radio chờ tương tác đầu tiên. Nút loa bật/tắt ngay; chạm tên kênh hoặc chiếc radio để chọn tiếng mưa, chim hoặc quán cà phê. Trình duyệt nhớ kênh, âm lượng và trạng thái tắt trên thiết bị.
-- Nút tạm dừng điều khiển hơi cà phê và chuyển động của mèo (vẫy đuôi, ngáp, đổi tư thế). Tự dừng nếu thiết bị yêu cầu giảm chuyển động.
-- Ba chế độ sáng: tự động theo giờ Hà Nội (bình minh 5–7h, hoàng hôn 17–19h), ngày và đêm. Chế độ được giữ trong phiên khi đổi ngôn ngữ.
-- Font Be Vietnam Pro Medium và Bold lưu tại `public/fonts/`, giấy phép SIL OFL.
+- `pnpm install` installs dependencies.
+- `pnpm dev` starts the development server.
+- `node --test` runs the tests.
+- `pnpm build` builds the site in `dist/`.
+- `pnpm run deploy` deploys the site with Wrangler.
+
+A Worker route serves `dqlinh.dev`, with DNS managed externally.
+`linhdq.site` remains a custom domain on the same Worker.
+
+## Contributor notes
+
+Write all project documentation and notes in English. Keep user-facing content
+localized in both English and Vietnamese.
+
+- `src/pages/[...lang].astro` serves English by default at `/` and Vietnamese at `/vi/`.
+- `src/i18n.js` contains translations for the interface and About dialog.
+- `src/room.js` defines the Three.js scene, lighting, and camera controls.
+- `src/interaction.js` handles Hanoi time, dialogs, and lighting controls.
+- `src/effects.js` generates the short action sounds. `src/radio.js` handles playback, volume, mute and ambient sound.
+- To re-export the desk lamp, run `sculta eval --strict --scene --out public/lamp.glb assets/lamp.sculta`. Preserve the part names when editing the model.
+- After changing the scene, capture the transparent canvas again for `public/room.webp` and `public/night.webp`. Capture the full page in daylight mode for `public/share.jpg` and `public/share-en.jpg`.
+- `public/fonts/` contains Be Vietnam Pro Medium and Bold, licensed under the SIL Open Font License.

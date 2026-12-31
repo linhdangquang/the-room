@@ -79,10 +79,20 @@ updateTime();
 updateWeather();
 setInterval(updateTime, 10000);
 setInterval(updateWeather, 15*60*1000);
-setupRadio();
+const effect=setupRadio();
+document.addEventListener('click',event=>{
+  const control=event.target.closest('a,button');
+  if (!control || control.matches('#in,#out,#reset,.close')) return;
+  if (control.matches('[href="#about"]')) effect('paper');
+  else if (control.matches('#lamp,[data-mode]')) effect('switch');
+  else if (control.id==='cat') effect('cat');
+  else if (control.matches('#tune,#radio,[data-station]')) effect('tune');
+  else effect('tap');
+});
+about.addEventListener('close',()=>effect('paper'));
 const canvas = document.querySelector('canvas');
 if (canvas.getContext('webgl2',{alpha:true,antialias:true})) {
-  import('./room.js').then(({mountRoom})=>mountRoom(stage)).then(update => {
+  import('./room.js').then(({mountRoom})=>mountRoom(stage,effect)).then(update => {
     redraw = update;
     updateLight();
     document.body.classList.add('ready');

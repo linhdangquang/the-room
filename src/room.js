@@ -412,15 +412,15 @@ async function buildRoom(canvas) {
   return {renderer,scene,camera,setLight,hands,eyes,moveCat};
 }
 
-export async function mountRoom(stage) {
+export async function mountRoom(stage,effect) {
   const canvas = stage.querySelector('canvas');
   const {renderer,scene,camera,setLight,hands,eyes,moveCat} = await buildRoom(canvas);
   const locations = {
     radio: new T.Vector3(-2.22,1.47,.3),
     steam: new T.Vector3(1.8,1.57,-1.102),
-    github: new T.Vector3(.29,2.35,-1.78),
+    github: new T.Vector3(.29,2.13,-1.78),
     notebook: new T.Vector3(-1.14,1.47,-1.18),
-    lamp: new T.Vector3(2.09,2.5,-1.59),
+    lamp: new T.Vector3(1.98,2.15,-1.59),
     cat: new T.Vector3(1.89,.65,1.22),
   };
   const ray = new T.Raycaster();
@@ -473,6 +473,61 @@ export async function mountRoom(stage) {
   function request() {
     if (!frame && !document.hidden && !renderer.getContext().isContextLost()) frame = requestAnimationFrame(render);
   }
+  // Many objects share materials. Only swap the meshes belonging to the active object.
+  const highlights = new Map();
+  for (const object of scene.children) {
+    const id=object.userData.action;
+    if (!id) continue;
+    const parts=[];
+    object.traverse(mesh=>{
+      if (!mesh.isMesh) return;
+      const base=mesh.material;
+      const lit=base.clone();
+      if (lit.emissive) lit.emissive.setHex(0x665333);
+      else lit.color.multiplyScalar(2);
+      parts.push({mesh,base,lit});
+    });
+    highlights.set(id,parts);
+  }
+  let active;
+  function highlight(id) {
+    if (id===active) return;
+    for (const key of [active,id]) {
+      if (!key) continue;
+      document.getElementById(key).classList.toggle('lit',key===id);
+      for (const part of highlights.get(key)) part.mesh.material=key===id ? part.lit : part.base;
+    }
+    active=id;
+    request();
+  }
+  stage.onfocusin=e=>{
+    if (e.target.matches('.spot:focus-visible')) highlight(e.target.id);
+  };
+  stage.onfocusout=stage.onpointerleave=()=>highlight();
+  if (matchMedia('(hover: none)').matches && !reduced.matches) {
+    let seen=false;
+    try { seen=sessionStorage.getItem('room-tour')==='seen'; } catch {}
+    if (!seen) {
+      const tour=['github','notebook','radio','lamp','cat'];
+      const events=new AbortController();
+      let timeout;
+      function endTour() {
+        clearTimeout(timeout);
+        events.abort();
+        highlight();
+        try { sessionStorage.setItem('room-tour','seen'); } catch {}
+      }
+      function next() {
+        if (!tour.length || document.hidden) return endTour();
+        highlight(tour.shift());
+        timeout=setTimeout(next,1200);
+      }
+      for (const event of ['pointerdown','keydown','wheel']) {
+        document.addEventListener(event,endTour,{capture:true,signal:events.signal,passive:true});
+      }
+      timeout=setTimeout(next,600);
+    }
+  }
   // Only the cat needs occasional redraws. Steam is animated by CSS.
   function animate() {
     const now=performance.now();
@@ -516,6 +571,7 @@ export async function mountRoom(stage) {
   syncClock();
   function zoom(value, x=0, y=0) {
     const next=T.MathUtils.clamp(value,.8,2.2);
+    if (next!==targetZoom) effect(next>targetZoom ? 'in' : 'out');
     const delta=1/targetZoom-1/next;
     const limit=Math.max(0,5-5/next);
     offset.x=T.MathUtils.clamp(offset.x+x*delta,-limit,limit);
@@ -538,8 +594,9 @@ export async function mountRoom(stage) {
     const rect=canvas.getBoundingClientRect();
     zoom(value,10*(x-rect.left-rect.width/2)/size,10*(rect.top+rect.height/2-y)/size);
   }
+  const pageZoomed=()=>window.visualViewport?.scale>1;
   stage.addEventListener('wheel',e=>{
-    if(e.ctrlKey || e.metaKey) return;
+    if(e.ctrlKey || e.metaKey || pageZoomed()) return;
     e.preventDefault();
     zoomAt(targetZoom*Math.exp(-e.deltaY*(e.deltaMode ? .05 : .0015)),e.clientX,e.clientY);
   },{passive:false});
@@ -551,14 +608,37 @@ export async function mountRoom(stage) {
     return object?.userData.action;
   }
   function rotate(x,y) {
-    targetYaw=T.MathUtils.clamp(x,.08,1.24);
-    targetElevation=T.MathUtils.clamp(y,.32,.84);
+    const nextYaw=T.MathUtils.clamp(x,.08,1.24);
+    const nextElevation=T.MathUtils.clamp(y,.32,.84);
+    if (targetYaw!==nextYaw || targetElevation!==nextElevation) effect('turn');
+    targetYaw=nextYaw;
+    targetElevation=nextElevation;
     request();
   }
   let distance=0;
   const gap=([a,b])=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+  // Once the browser has zoomed the page, give it both pinch and pan until 1x.
+  function clearGesture() {
+    pointer=null;
+    distance=0;
+    for (const id of touches.keys()) {
+      if (stage.hasPointerCapture(id)) stage.releasePointerCapture(id);
+    }
+    touches.clear();
+    stage.style.cursor='';
+  }
+  function syncViewport() {
+    const browserZoom=pageZoomed();
+    stage.classList.toggle('page-zoom',browserZoom);
+    if (browserZoom) clearGesture();
+  }
+  window.visualViewport?.addEventListener('resize',syncViewport);
+  window.addEventListener('pageshow',syncViewport);
+  window.addEventListener('blur',clearGesture);
+  syncViewport();
   stage.onpointerdown=e=>{
-    if (e.button!==0) return;
+    if (e.button!==0 || pageZoomed()) return;
+    highlight();
     if (e.pointerType==='touch') {
       touches.set(e.pointerId,e);
       if (touches.size===2) {
@@ -573,6 +653,7 @@ export async function mountRoom(stage) {
     pointer={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,elevation,moved:false};
   };
   stage.onpointermove=e=>{
+    if (pageZoomed()) return;
     if (touches.has(e.pointerId)) touches.set(e.pointerId,e);
     if (touches.size===2) {
       const pair=[...touches.values()];
@@ -582,7 +663,11 @@ export async function mountRoom(stage) {
       return;
     }
     if (!pointer) {
-      if (e.pointerType==='mouse') stage.style.cursor=hit(e)?'pointer':'';
+      if (e.pointerType==='mouse') {
+        const action=e.target.closest('.spot')?.id || hit(e);
+        stage.style.cursor=action?'pointer':'';
+        highlight(action);
+      }
       return;
     }
     if (pointer.id!==e.pointerId) return;
@@ -604,6 +689,7 @@ export async function mountRoom(stage) {
     stage.style.cursor='';
   };
   function reset() {
+    effect('reset');
     zoom(1);
     rotate(initial,.51);
   }
