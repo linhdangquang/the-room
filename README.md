@@ -19,11 +19,11 @@ Thư mục xuất bản là `dist/`. `pnpm run deploy` triển khai bằng Wrang
 - Khi thay đổi cảnh, chụp lại canvas trong suốt cho `public/room.webp`,
   `public/night.webp` và trang ban ngày cho `public/share.jpg` và `public/share-en.jpg`.
 
-## Ý tưởng cho bản sau
+## Tương tác trong phòng
 
-- [ ] Zoom bằng con lăn, chụm hai ngón hoặc bàn phím; nút đặt lại khôi phục cả mức zoom.
-- [ ] Hiển thị thời tiết Hà Nội ngoài cửa sổ.
-- [ ] Bật radio để chọn tiếng mưa, tiếng chim hoặc âm thanh quán cà phê.
-- [ ] Thêm hơi nước cho cốc cà phê.
-- [ ] Thay đổi ánh sáng theo giờ Hà Nội, vẫn cho phép bật tắt đèn thủ công.
-- [ ] Cho mèo vẫy đuôi, ngáp và đổi tư thế ngủ.
+- Zoom bằng con lăn, chụm hai ngón, các nút hoặc phím `+` / `-`. Nhấn `Home` hoặc `0` để đặt lại cả góc nhìn và mức zoom.
+- Cửa sổ hiển thị thời tiết Hà Nội từ [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), cập nhật mỗi 15 phút khi trang hiển thị. Nếu mất kết nối, phòng vẫn hoạt động theo giờ Hà Nội.
+- Chạm radio hoặc chọn Radio để nghe tiếng mưa, chim hoặc quán cà phê tổng hợp bằng Web Audio. Âm thanh mặc định tắt.
+- Nút tạm dừng điều khiển hơi cà phê và chuyển động của mèo (vẫy đuôi, ngáp, đổi tư thế). Tự dừng nếu thiết bị yêu cầu giảm chuyển động.
+- Ba chế độ sáng: tự động theo giờ Hà Nội (bình minh 5–7h, hoàng hôn 17–19h), ngày và đêm. Chế độ được giữ trong phiên khi đổi ngôn ngữ.
+- Font Be Vietnam Pro Medium và Bold lưu tại `public/fonts/`, giấy phép SIL OFL.

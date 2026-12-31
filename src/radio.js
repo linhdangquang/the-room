@@ -1,0 +1,122 @@
+// A filtered noise bed with short, randomly timed sounds. No audio downloads.
+function ambience(ctx, station, output) {
+  const mix = ctx.createGain();
+  mix.connect(output);
+  mix.gain.setValueAtTime(0,ctx.currentTime);
+  mix.gain.linearRampToValueAtTime(1,ctx.currentTime+.25);
+  const noise = ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate);
+  const samples = noise.getChannelData(0);
+  for (let i=0;i<samples.length;i++) samples[i]=Math.random()*2-1;
+  const bed = ctx.createBufferSource();
+  bed.buffer=noise;
+  bed.loop=true;
+  function layer(frequency, q, volume) {
+    const filter=ctx.createBiquadFilter();
+    filter.type='bandpass';
+    filter.frequency.value=frequency;
+    filter.Q.value=q;
+    const gain=ctx.createGain();
+    gain.gain.value=volume;
+    bed.connect(filter).connect(gain).connect(mix);
+    return gain.gain;
+  }
+  layer(250,.65,station==='birds' ? .25 : .52);
+  if (station==='rain') layer(4200,.55,.15);
+  const voices = station==='cafe' ? [340,490,730,1050,1540].map(f=>layer(f,6,.25)) : [];
+  bed.start();
+
+  function sound(start,end,delay,length,level,kind='sine',destination=mix) {
+    const t=ctx.currentTime+delay;
+    const tone=ctx.createOscillator();
+    tone.type=kind;
+    const envelope=ctx.createGain();
+    tone.frequency.setValueAtTime(start,t);
+    tone.frequency.exponentialRampToValueAtTime(end,t+length);
+    envelope.gain.setValueAtTime(0,t);
+    envelope.gain.linearRampToValueAtTime(level,t+Math.min(.012,length/6));
+    envelope.gain.exponentialRampToValueAtTime(.0001,t+length);
+    tone.connect(envelope).connect(destination);
+    if (destination!==mix) tone.onended=()=>destination.disconnect();
+    tone.start(t);
+    tone.stop(t+length);
+  }
+  let timer;
+  function scatter() {
+    let delay=1;
+    if (station==='rain') {
+      for(let i=0;i<42;i++) {
+        const f=380+Math.random()*2100;
+        sound(f,f*1.45,Math.random(),.018+Math.random()*.05,.016+Math.random()*.04);
+      }
+    } else if (station==='birds') {
+      const f=1800+Math.random()*2000;
+      const count=2+Math.floor(Math.random()*4);
+      for (let i=0;i<count;i++) {
+        sound(f*(.85+Math.random()*.22),f*(1.15+Math.random()*.42),i*.18,.18,.037);
+      }
+      delay=1.6+Math.random()*4;
+    } else {
+      for (const gain of voices) gain.setTargetAtTime(.08+Math.random()*.55,ctx.currentTime,.09);
+      // Short overlapping vowel-like sounds give the café a distant crowd.
+      for (let i=0;i<5;i++) {
+        const pitch=95+i*24+Math.random()*16;
+        const vowel=ctx.createBiquadFilter();
+        vowel.type='bandpass';
+        vowel.frequency.value=330+Math.random()*530;
+        vowel.Q.value=3;
+        vowel.connect(mix);
+        sound(pitch,pitch*(.82+Math.random()*.33),Math.random()*.27,.28+Math.random()*.3,.063,'sawtooth',vowel);
+      }
+      if (Math.random()<.075) {
+        const f=900+Math.random()*600;
+        for (const ratio of [1,1.67,2.39]) sound(f*ratio,f*ratio,0,.43,.053/ratio);
+        sound(680,580,.12,.12,.05);
+      }
+      delay=.14+Math.random()*.25;
+    }
+    timer=setTimeout(scatter,delay*1000);
+  }
+  scatter();
+  return () => {
+    clearTimeout(timer);
+    mix.gain.cancelScheduledValues(ctx.currentTime);
+    mix.gain.setTargetAtTime(0,ctx.currentTime,.035);
+    bed.stop(ctx.currentTime+.2);
+    bed.onended=()=>mix.disconnect();
+  };
+}
+
+export function setupRadio() {
+  const panel=document.querySelector('#stations');
+  const volume=panel.querySelector('input');
+  const options=panel.querySelectorAll('[data-station]');
+  const stop=panel.querySelector('#stop');
+  const tune=document.querySelector('#tune');
+  let ctx, output, fade;
+  function select(station) {
+    fade?.();
+    fade=station ? ambience(ctx,station,output) : null;
+    for (const button of options) button.setAttribute('aria-pressed',String(button.dataset.station===station));
+    stop.disabled=!station;
+    tune.classList.toggle('playing',!!station);
+    document.querySelector('#radio').classList.toggle('playing',!!station);
+  }
+  volume.oninput=()=>output?.gain.setTargetAtTime(volume.valueAsNumber/100,ctx.currentTime,.025);
+  for (const button of options) button.onclick=async()=>{
+    try {
+      if (!ctx) {
+        ctx=new AudioContext();
+        output=ctx.createGain();
+        output.gain.value=volume.valueAsNumber/100;
+        output.connect(ctx.destination);
+      }
+      await ctx.resume();
+      select(button.dataset.station);
+      panel.querySelector('[role=status]').hidden=true;
+    } catch {
+      panel.querySelector('[role=status]').hidden=false;
+    }
+  };
+  stop.onclick=()=>select(null);
+  window.addEventListener('pagehide',()=>select(null));
+}

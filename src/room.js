@@ -17,20 +17,31 @@ function paint(width, height, draw) {
   return map;
 }
 
-function landscape(night, monitor = false) {
+function landscape(period, weather = 'clear') {
   return paint(800,480,(ctx,w,h)=>{
+    const night = period === 'night';
+    const dusk = period === 'twilight';
+    const wet = weather === 'rain' || weather === 'storm';
     const sky = ctx.createLinearGradient(0,0,0,h);
-    sky.addColorStop(0,night?'#082942':'#83dbcc');
-    sky.addColorStop(.7,night?'#459388':'#fff1b5');
+    sky.addColorStop(0,night?'#082942':wet?'#567584':dusk?'#aa89ad':'#83dbcc');
+    sky.addColorStop(.7,night?'#459388':wet?'#cededc':dusk?'#ffb479':'#fff1b5');
     ctx.fillStyle = sky;
     ctx.fillRect(0,0,w,h);
     ctx.fillStyle = '#fff9cc';
     ctx.beginPath();
-    ctx.arc(568,146,65,0,2*Math.PI);
+    ctx.arc(568,dusk?248:146,65,0,2*Math.PI);
     ctx.fill();
     for (let i=0; i<28; i++) {
-      if (night) ctx.fillRect(i*71%800,i*41%220,3,3);
+      if (night && weather==='clear') ctx.fillRect(i*71%800,i*41%220,3,3);
       else if(i<9) ctx.fillRect(i*245%800,80+i*71%156,45+i*8,10);
+    }
+    if (weather !== 'clear') {
+      ctx.fillStyle = night ? '#3c5664' : wet ? '#94acb7' : '#f8fff8';
+      for(let i=0;i<9;i++) {
+        const x=i*289%800, y=100+i*59%113;
+        ctx.fillRect(x-82,y,181,40);
+        ctx.fillRect(x-51,y-26,105,32);
+      }
     }
     const hills = night ? ['#306068','#234357','#102b38'] : ['#96c898','#4f9b71','#195d47'];
     hills.forEach((color,i)=>{
@@ -40,7 +51,29 @@ function landscape(night, monitor = false) {
         ctx.fillRect(x,y,8,h-y);
       }
     });
-    if (monitor) {
+    if (weather==='fog') {
+      ctx.fillStyle=night?'#c1ddd76b':'#fafbede0';
+      ctx.fillRect(0,0,w,h);
+    }
+    if (wet || weather==='snow') {
+      ctx.fillStyle='#e4f7ffe0';
+      ctx.save();
+      ctx.rotate(wet ? .22 : 0);
+      for(let i=0;i<140;i++) ctx.fillRect(i*177%920,i*79%720-210,wet?4:9,wet?28:9);
+      ctx.restore();
+    }
+    if (weather==='storm') {
+      ctx.fillStyle='#fff5bf';
+      ctx.beginPath();
+      ctx.moveTo(540,18);ctx.lineTo(480,140);ctx.lineTo(525,140);
+      ctx.lineTo(485,225);ctx.lineTo(590,116);ctx.lineTo(540,116);ctx.lineTo(572,18);
+      ctx.fill();
+    }
+  });
+}
+
+function monitor() {
+  return paint(800,480,(ctx,w,h)=>{
       ctx.fillStyle = '#0b332b';
       ctx.fillRect(0,0,w,h);
       ctx.font = 'bold 72px monospace';
@@ -57,7 +90,6 @@ function landscape(night, monitor = false) {
       ctx.fillStyle = '#79d8bf';
       ctx.font = '34px monospace';
       ctx.fillText('> github / linhdangquang',180,330);
-    }
   });
 }
 
@@ -153,8 +185,7 @@ async function buildRoom(canvas) {
   box(-3.04,4,0,.22,.1,5.24,honey,.03);
   box(0,.1,-2.42,6,.2,.08,oak,.018);
   box(-2.9,.1,0,.08,.2,5,oak,.018);
-  const skies=[landscape(false),landscape(true)];
-  const windowMaterial=new T.MeshBasicMaterial({map:skies[0]});
+  const windowMaterial=new T.MeshBasicMaterial({map:landscape('day')});
   const view=put(new T.PlaneGeometry(3.1,2.36),windowMaterial,-3.09,2.42,0);
   view.rotation.y=Math.PI/2;
   view.castShadow=false;
@@ -199,11 +230,12 @@ async function buildRoom(canvas) {
   box(-2.07,.5,-.23,.014,.05,.2,walnut,.008);
   for(let i=0;i<4;i++) box(-2.4,.27+i*.118,-1.14,.5,.11,.63,colors[i],.018);
   // Tabletop radio.
-  box(-2.44,1.31,.2,.37,.51,.85,0x286454,.08);
-  box(-2.243,1.31,.2,.025,.4,.74,0xffcf8a,.012);
-  for(let i=0;i<8;i++) box(-2.22,1.31,.15+i*.05,.022,.29,.022,walnut,.006);
-  for(const y of [1.23,1.4]) cyl(-2.195,y,-.04,.064,.06,ink).rotation.z=Math.PI/2;
-  rod([-2.48,1.51,.47],[-2.53,2.06,.75],.012,ink);
+  const radio=group(0,0,0,'radio');
+  box(-2.44,1.31,.2,.37,.51,.85,0x286454,.08,radio);
+  box(-2.243,1.31,.2,.025,.4,.74,0xffcf8a,.012,radio);
+  for(let i=0;i<8;i++) box(-2.22,1.31,.15+i*.05,.022,.29,.022,walnut,.006,radio);
+  for(const y of [1.23,1.4]) cyl(-2.195,y,-.04,.064,.06,ink,.064,radio).rotation.z=Math.PI/2;
+  rod([-2.48,1.51,.47],[-2.53,2.06,.75],.012,ink,radio);
 
   // Framed print, floating shelf, trailing vine and wall clock.
   box(-2.02,2.63,-2.36,1.14,1.5,.095,walnut,.025);
@@ -256,7 +288,7 @@ async function buildRoom(canvas) {
   box(0,.04,0,.85,.075,.39,ink,.035,pc);
   box(0,.31,-.02,.18,.59,.14,ink,.017,pc);
   box(0,.87,0,2.06,1.23,.16,ink,.061,pc);
-  const screen=new T.MeshBasicMaterial({map:landscape(false,true)});
+  const screen=new T.MeshBasicMaterial({map:monitor()});
   put(new T.PlaneGeometry(1.93,1.087),screen,0,.895,.083,pc);
   box(0,.307,.084,.083,.015,.01,cream,0,pc);
   for(const x of [-1.07,1.6]) {
@@ -326,36 +358,66 @@ async function buildRoom(canvas) {
   const cat=group(1.95,.35,1.12,'cat');
   cat.rotation.y=.22;
   ball(.093,.211,-.055,.511,.259,.374,0xe68837,cat);
-  ball(-.227,.224,.182,.312,.255,.243,0xf0963f,cat);
+  const head=new T.Group();
+  cat.add(head);
+  ball(-.227,.224,.182,.312,.255,.243,0xf0963f,head);
   for(const x of [-.422,-.067]){
-    put(new T.ConeGeometry(.115,.239,4),0xe88232,x,.44,.168,cat);
+    put(new T.ConeGeometry(.115,.239,4),0xe88232,x,.44,.168,head);
     ball(x,.055,.32,.125,.07,.121,cream,cat);
   }
-  const eyes=[-.347,-.118].map(x=>box(x,.244,.41,.089,.019,.023,ink,.009,cat));
-  ball(-.23,.188,.413,.034,.022,.017,walnut,cat);
+  const eyes=[-.347,-.118].map(x=>box(x,.244,.41,.089,.019,.023,ink,.009,head));
+  ball(-.23,.188,.413,.034,.022,.017,walnut,head);
+  const mouth=ball(-.23,.127,.408,.047,.06,.014,0x73382d,head);
+  mouth.visible=false;
+  mouth.castShadow=false;
   for(let i=0;i<3;i++) ball(.04+i*.143,.446,-.036,.035,.023,.126,0xb65d22,cat);
   const tail = new T.CatmullRomCurve3([[.44,.2,0],[.52,.131,.202],[.37,.08,.32],[.125,.091,.334]].map(v=>new T.Vector3(...v)));
-  put(new T.TubeGeometry(tail,30,.071,12),0xe77b2b,0,0,0,cat);
+  const tailMesh=put(new T.TubeGeometry(tail,30,.071,12).translate(-.44,-.2,0),0xe77b2b,.44,.2,0,cat);
+  function moveCat(seconds) {
+    const phase=seconds%24;
+    const stretch=Math.max(0,1-Math.abs(phase-5)/1.3);
+    const yawn=stretch**2*(3-2*stretch);
+    const curl=T.MathUtils.smoothstep(phase,5,7)-T.MathUtils.smoothstep(phase,16,19);
+    const flick=Math.max(0,Math.sin(seconds*Math.PI/4));
+    tailMesh.rotation.z=-.55*Math.sin(seconds*3)*flick**3;
+    head.position.y=yawn*.14;
+    head.rotation.y=-.42*curl;
+    head.rotation.x=-.29*yawn;
+    mouth.visible=yawn>.08;
+    mouth.scale.y=.06*yawn;
+    cat.rotation.y=.22+.38*curl;
+    cat.scale.z=1-.18*curl;
+    return flick>0 || (phase>=3.7 && phase<=7) || (phase>=16 && phase<=19);
+  }
   plant(2.59,0,-.38,.81,cream);
 
-  function setNight(night) {
+  let lastSky;
+  function setLight(period, weather='clear') {
+    const key=period+weather;
+    if (key===lastSky) return;
+    lastSky=key;
+    const night=period==='night', dusk=period==='twilight';
     ambient.color.set(night ? 0x93cfed : 0xf6fff8);
     ambient.groundColor.set(night ? 0x648b89 : 0xffdab7);
-    ambient.intensity=night ? .82 : 1.72;
-    sun.color.set(night ? 0x73c8ef : 0xffebc6);
-    sun.intensity=night?1.24:3.05;
-    light.intensity=night?3.8:0;
-    windowMaterial.map=skies[Number(night)];
-    bulb.material.color.set(night?0xffed80:cream);
+    ambient.intensity=night ? .95 : dusk ? 1.25 : 1.72;
+    sun.color.set(night ? 0x73c8ef : dusk ? 0xff995c : 0xffebc6);
+    sun.intensity=(night?1.24:dusk?2.3:3.05)*(weather==='clear'?1:.62);
+    sun.position.y=dusk?3:6;
+    light.intensity=night?3.8:dusk?2:0;
+    windowMaterial.map.dispose();
+    windowMaterial.map=landscape(period,weather);
+    bulb.material.color.set(night||dusk?0xffed80:cream);
     renderer.shadowMap.needsUpdate=true;
   }
-  return {renderer,scene,camera,setNight,hands,eyes};
+  return {renderer,scene,camera,setLight,hands,eyes,moveCat};
 }
 
 export async function mountRoom(stage) {
   const canvas = stage.querySelector('canvas');
-  const {renderer,scene,camera,setNight,hands,eyes} = await buildRoom(canvas);
+  const {renderer,scene,camera,setLight,hands,eyes,moveCat} = await buildRoom(canvas);
   const locations = {
+    radio: new T.Vector3(-2.22,1.47,.3),
+    steam: new T.Vector3(1.8,1.57,-1.102),
     github: new T.Vector3(.29,2.35,-1.78),
     notebook: new T.Vector3(-1.14,1.47,-1.18),
     lamp: new T.Vector3(2.09,2.5,-1.59),
@@ -363,7 +425,13 @@ export async function mountRoom(stage) {
   };
   const ray = new T.Raycaster();
   const initial = .61;
-  let yaw=initial, elevation=.51, pointer, frame=0;
+  let yaw=initial, elevation=.51, pointer, frame=0, size=1;
+  const offset=new T.Vector2();
+  const touches=new Map();
+  const steam=document.querySelector('#steam');
+  const motion=document.querySelector('#motion');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let running, elapsed=0, last=0, timer, moving=false;
   function render() {
     frame=0;
     camera.position.set(12*Math.sin(yaw),1.7+12*Math.tan(elevation),12*Math.cos(yaw));
@@ -372,13 +440,38 @@ export async function mountRoom(stage) {
     for (const [id,location] of Object.entries(locations)) {
       const p = location.clone().project(camera);
       const marker=document.getElementById(id);
+      marker.hidden=Math.abs(p.x)>1 || Math.abs(p.y)>1;
       marker.style.left=`${(1+p.x)*50}%`;
       marker.style.top=`${(1-p.y)*50}%`;
     }
+    steam.style.width=`${size*.033*camera.zoom}px`;
+    steam.style.height=`${size*.05*camera.zoom}px`;
   }
   function request() {
-    if (!frame) frame = requestAnimationFrame(render);
+    if (!frame && !document.hidden && !renderer.getContext().isContextLost()) frame = requestAnimationFrame(render);
   }
+  // Only the cat needs occasional redraws. Steam is animated by CSS.
+  function animate() {
+    const now=performance.now();
+    elapsed+=Math.min(.2,(now-last)/1000);
+    last=now;
+    const changed=moveCat(elapsed);
+    if (changed || moving) request();
+    moving=changed;
+  }
+  function setMotion(on) {
+    running=on;
+    clearInterval(timer);
+    motion.classList.toggle('paused',!running);
+    motion.title=running ? motion.dataset.pause : motion.dataset.play;
+    motion.setAttribute('aria-label',motion.title);
+    if (running && !document.hidden) timer=setInterval(animate,80);
+    request();
+  }
+  motion.onclick=()=>setMotion(!running);
+  reduced.onchange=()=>setMotion(!reduced.matches);
+  document.addEventListener('visibilitychange',()=>setMotion(running));
+  setMotion(!reduced.matches);
   const cat = document.querySelector('#cat');
   let nap;
   function pet(awake) {
@@ -398,11 +491,40 @@ export async function mountRoom(stage) {
   }
   new MutationObserver(syncClock).observe(clock,{childList:true});
   syncClock();
-  new ResizeObserver(()=>{
-    const size = Math.min(1800, Math.round(stage.clientWidth * Math.max(devicePixelRatio,1.5)));
-    renderer.setSize(size,size,false);
+  function zoom(value, x=0, y=0) {
+    const next=T.MathUtils.clamp(value,.8,2.2);
+    const delta=1/camera.zoom-1/next;
+    const limit=Math.max(0,5-5/next);
+    offset.x=T.MathUtils.clamp(offset.x+x*delta,-limit,limit);
+    offset.y=T.MathUtils.clamp(offset.y+y*delta,-limit,limit);
+    camera.zoom=next;
+    document.body.classList.toggle('zoomed',next>1.06);
+    const halfWidth=stage.clientWidth*5/size, halfHeight=stage.clientHeight*5/size;
+    camera.left=offset.x-halfWidth;
+    camera.right=offset.x+halfWidth;
+    camera.top=offset.y+halfHeight;
+    camera.bottom=offset.y-halfHeight;
+    camera.updateProjectionMatrix();
     request();
-  }).observe(stage);
+  }
+  function resize() {
+    const w=stage.clientWidth, h=stage.clientHeight;
+    size=stage.querySelector('img').clientWidth || 1;
+    const ratio=Math.min(2,Math.max(devicePixelRatio,1.4),2300/Math.max(w,h));
+    renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);
+    zoom(camera.zoom);
+  }
+  resize();
+  new ResizeObserver(resize).observe(stage);
+  function zoomAt(value,x,y) {
+    const rect=canvas.getBoundingClientRect();
+    zoom(value,10*(x-rect.left-rect.width/2)/size,10*(rect.top+rect.height/2-y)/size);
+  }
+  stage.addEventListener('wheel',e=>{
+    if(e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    zoomAt(camera.zoom*Math.exp(-e.deltaY*(e.deltaMode ? .05 : .0015)),e.clientX,e.clientY);
+  },{passive:false});
   function hit(e) {
     const rect=canvas.getBoundingClientRect();
     ray.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},camera);
@@ -415,12 +537,32 @@ export async function mountRoom(stage) {
     elevation=T.MathUtils.clamp(y,.32,.84);
     request();
   }
+  let distance=0;
+  const gap=([a,b])=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
   stage.onpointerdown=e=>{
-    if (!e.isPrimary || e.button!==0 || e.target!==stage) return;
+    if (e.button!==0) return;
+    if (e.pointerType==='touch') {
+      touches.set(e.pointerId,e);
+      if (touches.size===2) {
+        pointer=null;
+        distance=gap([...touches.values()]);
+        for (const id of touches.keys()) stage.setPointerCapture(id);
+        return;
+      }
+    }
+    if (!e.isPrimary || e.target!==stage) return;
     stage.setPointerCapture(e.pointerId);
     pointer={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,elevation,moved:false};
   };
   stage.onpointermove=e=>{
+    if (touches.has(e.pointerId)) touches.set(e.pointerId,e);
+    if (touches.size===2) {
+      const pair=[...touches.values()];
+      const [a,b]=pair, next=gap(pair);
+      if (distance && next) zoomAt(camera.zoom*next/distance,(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2);
+      distance=next;
+      return;
+    }
     if (!pointer) {
       if (e.pointerType==='mouse') stage.style.cursor=hit(e)?'pointer':'';
       return;
@@ -430,23 +572,36 @@ export async function mountRoom(stage) {
     if (!pointer.moved && Math.hypot(dx,dy)<5) return;
     pointer.moved=true;
     stage.style.cursor='grabbing';
-    rotate(pointer.yaw-dx*2/stage.clientWidth,pointer.elevation+dy/stage.clientWidth);
+    rotate(pointer.yaw-dx*2/size,pointer.elevation+dy/size);
   };
   stage.onpointerup=e=>{
+    touches.delete(e.pointerId);
     if (pointer?.id!==e.pointerId || pointer.moved) return;
     const action=hit(e);
     if (action) document.getElementById(action).click();
   };
-  stage.onlostpointercapture=()=>{pointer=null;stage.style.cursor='';};
-  document.querySelector('#reset').onclick=()=>rotate(initial,.51);
+  stage.onpointercancel=e=>touches.delete(e.pointerId);
+  stage.onlostpointercapture=e=>{
+    if (pointer?.id===e.pointerId) pointer=null;
+    stage.style.cursor='';
+  };
+  function reset() {
+    zoom(1);
+    rotate(initial,.51);
+  }
+  document.querySelector('#reset').onclick=reset;
+  document.querySelector('#in').onclick=()=>zoom(camera.zoom*1.2);
+  document.querySelector('#out').onclick=()=>zoom(camera.zoom/1.2);
   document.addEventListener('keydown',e=>{
-    if (document.querySelector('dialog[open]') || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (document.querySelector('dialog[open]') || e.target.closest('#stations') || e.altKey || e.metaKey || e.ctrlKey) return;
     switch (e.key) {
       case 'ArrowLeft': rotate(yaw-.1,elevation); break;
       case 'ArrowRight': rotate(yaw+.1,elevation); break;
       case 'ArrowUp': rotate(yaw,elevation+.06); break;
       case 'ArrowDown': rotate(yaw,elevation-.06); break;
-      case 'Home': rotate(initial,.51); break;
+      case '+': case '=': zoom(camera.zoom*1.2); break;
+      case '-': zoom(camera.zoom/1.2); break;
+      case 'Home': case '0': reset(); break;
       default:return;
     }
     e.preventDefault();
@@ -460,5 +615,5 @@ export async function mountRoom(stage) {
     document.body.classList.add('ready');
     request();
   };
-  return night=>{setNight(night);render();};
+  return (period,weather)=>{setLight(period,weather);request();};
 }
