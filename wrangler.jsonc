@@ -3,5 +3,10 @@
   "compatibility_date": "2026-02-13",
   "assets": {
     "directory": "./dist"
-  }
+  },
+  // Route intercepts dqlinh.dev at the edge; DNS stays externally managed.
+  "routes": [
+    { "pattern": "dqlinh.dev/*", "zone_name": "dqlinh.dev" },
+    { "pattern": "www.dqlinh.dev/*", "zone_name": "dqlinh.dev" }
+  ]
 }

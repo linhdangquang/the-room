@@ -1,4 +1,4 @@
-# DEAD
+# dqlinh.dev
 
 <!-- impeccable:product-schema 1 -->
 
@@ -8,12 +8,11 @@ web
 
 ## Product purpose
 
-Visitors see a single piece of web art: the word “DEAD” and the current year.
-The entire composition is visible on arrival. Visitors can rotate the 3D
-artwork by pointer, touch or keyboard.
+Visitors meet Linh through a miniature room. The monitor opens GitHub, the
+notebook introduces Linh and the desk lamp switches between day and night.
+The cat wakes up when tapped. Lighting persists for the browser session.
 
 ## Constraints
 
-Keep the single static Astro route and dynamic year in `src/pages/index.astro`.
-Preserve the one-word concept from `README.md`. The earlier portfolio is
-outside this page's scope.
+Keep the portfolio readable without WebGL and accessible by keyboard.
+English is the default at https://dqlinh.dev/ and Vietnamese is served at https://dqlinh.dev/vi/.

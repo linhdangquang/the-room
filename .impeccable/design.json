@@ -1,56 +1,17 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-28T09:38:56Z",
-  "title": "Design System: DEAD",
+  "title": "Design System: The Room",
   "extensions": {
     "colorMeta": {
-      "field": {"role":"neutral","displayName":"Field","canonical":"#010101","tonalRamp":["#0b0b0b","#242424","#404040","#5e5e5e","#808080","#a3a3a3","#c8c8c8","#eeeeee"]},
-      "ivory": {"role":"primary","displayName":"Ivory","canonical":"#fffef0","tonalRamp":["#0c0b08","#25241e","#414036","#605f51","#82816f","#a5a490","#cbcab9","#efeee2"]},
-      "porcelain": {"role":"neutral","displayName":"Porcelain","canonical":"#fffef5","tonalRamp":["#0c0b09","#252420","#41403b","#605f57","#828177","#a5a498","#cbcabe","#efeee6"]},
-      "silver": {"role":"neutral","displayName":"Silver","canonical":"#9b9b99","tonalRamp":["#0b0b0a","#242423","#40403e","#5e5e5c","#80807e","#a3a3a1","#c8c8c6","#eeeeed"]},
-      "ice": {"role":"secondary","displayName":"Ice","canonical":"#79e5fb","tonalRamp":["#031013","#092a32","#104855","#196a7c","#238ea5","#41b4ce","#79e5fb","#d6f5fc"]}
+      "paper": {"role":"neutral","displayName":"Paper","canonical":"#edf5e9"},
+      "ink": {"role":"neutral","displayName":"Ink","canonical":"#17352d"},
+      "accent": {"role":"primary","displayName":"Jade","canonical":"#087149"},
+      "night": {"role":"neutral","displayName":"Night","canonical":"#0c211f"}
     },
-    "typographyMeta": {
-      "display": {"displayName":"Title","purpose":"DEAD only."},
-      "year": {"displayName":"Year","purpose":"Current year in tabular figures."},
-      "prompt": {"displayName":"Rotation prompt","purpose":"Uppercase instruction between arrows."}
-    },
-    "shadows": [
-      {"name":"frame","value":"inset 0 0 1px 1px #80807d, 0 0 1px 1px #565654","purpose":"Silver bevel."},
-      {"name":"title","value":"0 1px .025em rgb(0 12 16 / 42%)","purpose":"Text shadow over bright ribs."}
-    ],
-    "motion": [
-      {"name":"open","value":".85s cubic-bezier(.22, 1, .36, 1)","purpose":"Enter from 93% scale and half opacity."},
-      {"name":"feedback","value":"color .2s, transform .2s","purpose":"Arrow and playback feedback."},
-      {"name":"spin","value":"14s","purpose":"One clockwise revolution around the fixed glass bead. Starts paused under reduced motion."},
-      {"name":"turn","value":"75ms","purpose":"Exponential time constant for stepped turns and reset. Dragging and reduced motion track immediately."}
-    ],
     "breakpoints": [
-      {"name":"portrait","value":"(max-aspect-ratio: 1)"},
-      {"name":"narrow","value":"(max-width: 639px)"},
-      {"name":"short","value":"(max-height: 520px)"}
+      {"name":"narrow","value":"(max-width: 760px)"},
+      {"name":"short","value":"(max-height: 520px) and (orientation: landscape)"}
     ]
   },
-  "components": [
-    {
-      "name":"Rotation controls","kind":"custom","refersTo":"rotation",
-      "description":"Clockwise and counterclockwise turns in 30° steps.",
-      "html":"<div class=\"ds-turn\" role=\"group\" tabindex=\"0\" aria-label=\"Rotate glass flower\"><button aria-label=\"Rotate left\"><svg viewBox=\"0 0 64 24\" aria-hidden=\"true\"><path d=\"M62 12H2M12 2 2 12l10 10\"/></svg></button>Drag to rotate<button aria-label=\"Rotate right\"><svg viewBox=\"0 0 64 24\" aria-hidden=\"true\"><path d=\"M2 12h60M52 2l10 10-10 10\"/></svg></button></div>",
-      "css":".ds-turn{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.4vw,24px);background:#010101;color:#fffef5;font:700 clamp(.8125rem,2.1vmin,1.375rem)/1 'Wix Madefor Display',sans-serif;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap}.ds-turn button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:0;background:none;color:inherit;cursor:pointer}.ds-turn svg{width:clamp(40px,7vmin,80px);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ds-turn button:is(:hover,:focus-visible){color:#79e5fb}.ds-turn:focus-visible,.ds-turn button:focus-visible{outline:2px solid #79e5fb;outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-turn button,.ds-turn svg{transition:color .2s,transform .2s}.ds-turn button:first-child:hover svg{transform:translateX(-4px)}.ds-turn button:last-child:hover svg{transform:translateX(4px)}.ds-turn button:active{transform:scale(.93)}}"
-    },
-    {
-      "name":"Reset view","kind":"button","refersTo":"reset",
-      "description":"Return the flower to its opening pose.",
-      "html":"<div style=\"background:#010101;color:#fffef5\"><button class=\"ds-reset\" aria-label=\"Reset view\" title=\"Reset view\"><svg viewBox=\"0 0 32 32\" aria-hidden=\"true\"><path d=\"M10 5H7a5.5 5.5 0 0 0 0 11h23M21 7l9 9-9 9\"/></svg></button></div>",
-      "css":".ds-reset{display:grid;place-items:center end;min-width:44px;min-height:44px;padding:0;border:0;background:none;color:inherit;cursor:pointer}.ds-reset svg{width:clamp(24px,3.55vmin,38px);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ds-reset:is(:hover,:focus-visible){color:#79e5fb}.ds-reset:focus-visible{outline:2px solid #79e5fb;outline-offset:3px}@media(max-width:639px){.ds-reset{justify-items:center}}@media(prefers-reduced-motion:no-preference){.ds-reset,.ds-reset svg{transition:color .2s,transform .2s}.ds-reset:hover svg{transform:translateX(3px)}.ds-reset:active{transform:scale(.93)}}"
-    }
-  ],
-  "narrative": {
-    "northStar":"Glass Bloom",
-    "overview":"Six curling petals catch narrow bands of light against black. The dark glass bead at their center sits in the gap between the E and A.\n\nThe silver frame holds the composition still as the flower turns. The year and controls stay near the edges, leaving the glass and lettering room to overlap.",
-    "keyCharacteristics":["Fluted blue glass with bright rims","Fixed ivory lettering across the bloom","A single square-cornered frame"],
-    "rules":[{"name":"The Ice Rule","body":"Reserve ice blue in the controls for hover and keyboard focus.","section":"colors"}],
-    "dos":["Do keep the current year and DEAD visible in one frame.","Do preserve at least 44px by 44px for each arrow target."],
-    "donts":["Don't rotate the lettering with the glass.","Don't animate the entrance or ease turns when reduced motion is requested."]
-  }
+  "components": []
 }
