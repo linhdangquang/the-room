@@ -427,13 +427,36 @@ export async function mountRoom(stage) {
   const initial = .61;
   let yaw=initial, elevation=.51, pointer, frame=0, size=1;
   const offset=new T.Vector2();
+  const focus=new T.Vector2();
+  let targetZoom=1, targetYaw=yaw, targetElevation=elevation, previousFrame=0;
   const touches=new Map();
   const steam=document.querySelector('#steam');
   const motion=document.querySelector('#motion');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let running, elapsed=0, last=0, timer, moving=false;
-  function render() {
+  function render(now) {
     frame=0;
+    const dt=Math.min(40,now-previousFrame);
+    previousFrame=now;
+    const ease=reduced.matches || pointer?.moved || touches.size>1 ? 1 : 1-Math.exp(-dt/62);
+    function approach(value,target) {
+      const next=value+(target-value)*ease;
+      if (Math.abs(target-next)<.0005) return target;
+      request();
+      return next;
+    }
+    yaw=approach(yaw,targetYaw);
+    elevation=approach(elevation,targetElevation);
+    camera.zoom=approach(camera.zoom,targetZoom);
+    focus.x=approach(focus.x,offset.x);
+    focus.y=approach(focus.y,offset.y);
+    const halfWidth=stage.clientWidth*5/size, halfHeight=stage.clientHeight*5/size;
+    camera.left=focus.x-halfWidth;
+    camera.right=focus.x+halfWidth;
+    camera.top=focus.y+halfHeight;
+    camera.bottom=focus.y-halfHeight;
+    camera.updateProjectionMatrix();
+    document.body.classList.toggle('zoomed',camera.zoom>1.06);
     camera.position.set(12*Math.sin(yaw),1.7+12*Math.tan(elevation),12*Math.cos(yaw));
     camera.lookAt(0,1.7,0);
     renderer.render(scene,camera);
@@ -493,18 +516,13 @@ export async function mountRoom(stage) {
   syncClock();
   function zoom(value, x=0, y=0) {
     const next=T.MathUtils.clamp(value,.8,2.2);
-    const delta=1/camera.zoom-1/next;
+    const delta=1/targetZoom-1/next;
     const limit=Math.max(0,5-5/next);
     offset.x=T.MathUtils.clamp(offset.x+x*delta,-limit,limit);
     offset.y=T.MathUtils.clamp(offset.y+y*delta,-limit,limit);
-    camera.zoom=next;
-    document.body.classList.toggle('zoomed',next>1.06);
-    const halfWidth=stage.clientWidth*5/size, halfHeight=stage.clientHeight*5/size;
-    camera.left=offset.x-halfWidth;
-    camera.right=offset.x+halfWidth;
-    camera.top=offset.y+halfHeight;
-    camera.bottom=offset.y-halfHeight;
-    camera.updateProjectionMatrix();
+    targetZoom=next;
+    document.querySelector('#out').disabled=next===.8;
+    document.querySelector('#in').disabled=next===2.2;
     request();
   }
   function resize() {
@@ -512,7 +530,7 @@ export async function mountRoom(stage) {
     size=stage.querySelector('img').clientWidth || 1;
     const ratio=Math.min(2,Math.max(devicePixelRatio,1.4),2300/Math.max(w,h));
     renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);
-    zoom(camera.zoom);
+    zoom(targetZoom);
   }
   resize();
   new ResizeObserver(resize).observe(stage);
@@ -523,7 +541,7 @@ export async function mountRoom(stage) {
   stage.addEventListener('wheel',e=>{
     if(e.ctrlKey || e.metaKey) return;
     e.preventDefault();
-    zoomAt(camera.zoom*Math.exp(-e.deltaY*(e.deltaMode ? .05 : .0015)),e.clientX,e.clientY);
+    zoomAt(targetZoom*Math.exp(-e.deltaY*(e.deltaMode ? .05 : .0015)),e.clientX,e.clientY);
   },{passive:false});
   function hit(e) {
     const rect=canvas.getBoundingClientRect();
@@ -533,8 +551,8 @@ export async function mountRoom(stage) {
     return object?.userData.action;
   }
   function rotate(x,y) {
-    yaw=T.MathUtils.clamp(x,.08,1.24);
-    elevation=T.MathUtils.clamp(y,.32,.84);
+    targetYaw=T.MathUtils.clamp(x,.08,1.24);
+    targetElevation=T.MathUtils.clamp(y,.32,.84);
     request();
   }
   let distance=0;
@@ -559,7 +577,7 @@ export async function mountRoom(stage) {
     if (touches.size===2) {
       const pair=[...touches.values()];
       const [a,b]=pair, next=gap(pair);
-      if (distance && next) zoomAt(camera.zoom*next/distance,(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2);
+      if (distance && next) zoomAt(targetZoom*next/distance,(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2);
       distance=next;
       return;
     }
@@ -590,17 +608,17 @@ export async function mountRoom(stage) {
     rotate(initial,.51);
   }
   document.querySelector('#reset').onclick=reset;
-  document.querySelector('#in').onclick=()=>zoom(camera.zoom*1.2);
-  document.querySelector('#out').onclick=()=>zoom(camera.zoom/1.2);
+  document.querySelector('#in').onclick=()=>zoom(targetZoom*1.2);
+  document.querySelector('#out').onclick=()=>zoom(targetZoom/1.2);
   document.addEventListener('keydown',e=>{
     if (document.querySelector('dialog[open]') || e.target.closest('#stations') || e.altKey || e.metaKey || e.ctrlKey) return;
     switch (e.key) {
-      case 'ArrowLeft': rotate(yaw-.1,elevation); break;
-      case 'ArrowRight': rotate(yaw+.1,elevation); break;
-      case 'ArrowUp': rotate(yaw,elevation+.06); break;
-      case 'ArrowDown': rotate(yaw,elevation-.06); break;
-      case '+': case '=': zoom(camera.zoom*1.2); break;
-      case '-': zoom(camera.zoom/1.2); break;
+      case 'ArrowLeft': rotate(targetYaw-.1,targetElevation); break;
+      case 'ArrowRight': rotate(targetYaw+.1,targetElevation); break;
+      case 'ArrowUp': rotate(targetYaw,targetElevation+.06); break;
+      case 'ArrowDown': rotate(targetYaw,targetElevation-.06); break;
+      case '+': case '=': zoom(targetZoom*1.2); break;
+      case '-': zoom(targetZoom/1.2); break;
       case 'Home': case '0': reset(); break;
       default:return;
     }

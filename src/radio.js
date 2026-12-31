@@ -3,7 +3,7 @@ function ambience(ctx, station, output) {
   const mix = ctx.createGain();
   mix.connect(output);
   mix.gain.setValueAtTime(0,ctx.currentTime);
-  mix.gain.linearRampToValueAtTime(1,ctx.currentTime+.25);
+  mix.gain.linearRampToValueAtTime(1,ctx.currentTime+.6);
   const noise = ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate);
   const samples = noise.getChannelData(0);
   for (let i=0;i<samples.length;i++) samples[i]=Math.random()*2-1;
@@ -90,33 +90,94 @@ export function setupRadio() {
   const panel=document.querySelector('#stations');
   const volume=panel.querySelector('input');
   const options=panel.querySelectorAll('[data-station]');
-  const stop=panel.querySelector('#stop');
+  const toggle=document.querySelector('#audio');
   const tune=document.querySelector('#tune');
-  let ctx, output, fade;
-  function select(station) {
-    fade?.();
-    fade=station ? ambience(ctx,station,output) : null;
-    for (const button of options) button.setAttribute('aria-pressed',String(button.dataset.station===station));
-    stop.disabled=!station;
-    tune.classList.toggle('playing',!!station);
-    document.querySelector('#radio').classList.toggle('playing',!!station);
+  const error=panel.querySelector('[role=status]');
+  let ctx, output, fade, playing;
+  let station='rain', enabled=true;
+  try {
+    const prefs=JSON.parse(localStorage.getItem('room-radio'));
+    if (prefs && [...options].some(b=>b.dataset.station===prefs.station)) {
+      station=prefs.station;
+      enabled=prefs.enabled!==false;
+      if (Number.isFinite(prefs.volume)) volume.valueAsNumber=prefs.volume;
+    }
+  } catch { /* Use defaults if storage is unavailable. */ }
+
+  function save() {
+    try {
+      localStorage.setItem('room-radio',JSON.stringify({station,enabled,volume:volume.valueAsNumber}));
+    } catch { /* Playback also works without storage. */ }
   }
-  volume.oninput=()=>output?.gain.setTargetAtTime(volume.valueAsNumber/100,ctx.currentTime,.025);
-  for (const button of options) button.onclick=async()=>{
+  function sync() {
+    const active=enabled && !document.hidden && ctx?.state==='running' && volume.valueAsNumber>0;
+    const next=active ? station : null;
+    if (playing!==next) {
+      fade?.();
+      fade=active ? ambience(ctx,station,output) : null;
+      playing=next;
+    }
+    for (const button of options) {
+      const selected=button.dataset.station===station;
+      button.setAttribute('aria-pressed',String(selected));
+      if (selected) tune.querySelector('span').textContent=button.textContent;
+    }
+    toggle.title=active ? toggle.dataset.stop : toggle.dataset.start;
+    toggle.setAttribute('aria-label',toggle.title);
+    toggle.classList.toggle('playing',active);
+    document.querySelector('#radio').classList.toggle('playing',active);
+  }
+  function start() {
+    if (!enabled || document.hidden) return;
     try {
       if (!ctx) {
         ctx=new AudioContext();
         output=ctx.createGain();
         output.gain.value=volume.valueAsNumber/100;
         output.connect(ctx.destination);
+        ctx.onstatechange=sync;
       }
-      await ctx.resume();
-      select(button.dataset.station);
-      panel.querySelector('[role=status]').hidden=true;
+      error.hidden=true;
+      if (ctx.state!=='running') ctx.resume().catch(()=>{error.hidden=false;});
+      sync();
     } catch {
-      panel.querySelector('[role=status]').hidden=false;
+      error.hidden=false;
     }
+  }
+  function play(choice) {
+    enabled=true;
+    station=choice;
+    if (!volume.valueAsNumber) volume.valueAsNumber=20;
+    output?.gain.setTargetAtTime(volume.valueAsNumber/100,ctx.currentTime,.04);
+    save();
+    start();
+  }
+  toggle.onclick=()=>{
+    if (!playing) return play(station);
+    enabled=false;
+    save();
+    sync();
   };
-  stop.onclick=()=>select(null);
-  window.addEventListener('pagehide',()=>select(null));
+  volume.oninput=()=>{
+    enabled=volume.valueAsNumber>0;
+    output?.gain.setTargetAtTime(volume.valueAsNumber/100,ctx.currentTime,.04);
+    save();
+    if (enabled) start();
+    else sync();
+  };
+  for (const button of options) button.onclick=()=>play(button.dataset.station);
+
+  // Browsers can leave resume() pending until a trusted user gesture.
+  function unlock(event) {
+    if (!enabled || playing || event.target.closest('#audio,#stations')) return;
+    start();
+  }
+  document.addEventListener('pointerup',unlock);
+  document.addEventListener('keydown',unlock);
+  document.addEventListener('visibilitychange',()=>{
+    if (document.hidden) sync();
+    else start();
+  });
+  sync();
+  start();
 }

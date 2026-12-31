@@ -23,7 +23,7 @@ Thư mục xuất bản là `dist/`. `pnpm run deploy` triển khai bằng Wrang
 
 - Zoom bằng con lăn, chụm hai ngón, các nút hoặc phím `+` / `-`. Nhấn `Home` hoặc `0` để đặt lại cả góc nhìn và mức zoom.
 - Cửa sổ hiển thị thời tiết Hà Nội từ [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), cập nhật mỗi 15 phút khi trang hiển thị. Nếu mất kết nối, phòng vẫn hoạt động theo giờ Hà Nội.
-- Chạm radio hoặc chọn Radio để nghe tiếng mưa, chim hoặc quán cà phê tổng hợp bằng Web Audio. Âm thanh mặc định tắt.
+- Radio thử phát tiếng mưa ở mức 20% khi mở trang. Nếu trình duyệt chặn tự phát, radio chờ tương tác đầu tiên. Nút loa bật/tắt ngay; chạm tên kênh hoặc chiếc radio để chọn tiếng mưa, chim hoặc quán cà phê. Trình duyệt nhớ kênh, âm lượng và trạng thái tắt trên thiết bị.
 - Nút tạm dừng điều khiển hơi cà phê và chuyển động của mèo (vẫy đuôi, ngáp, đổi tư thế). Tự dừng nếu thiết bị yêu cầu giảm chuyển động.
 - Ba chế độ sáng: tự động theo giờ Hà Nội (bình minh 5–7h, hoàng hôn 17–19h), ngày và đêm. Chế độ được giữ trong phiên khi đổi ngôn ngữ.
 - Font Be Vietnam Pro Medium và Bold lưu tại `public/fonts/`, giấy phép SIL OFL.

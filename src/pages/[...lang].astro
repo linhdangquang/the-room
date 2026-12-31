@@ -39,9 +39,6 @@ const canonical = new URL(paths[lang], Astro.site);
         <a href="#about">{t.about}</a>
         <a href="https://github.com/linhdangquang">GitHub</a>
         <a href="https://www.linkedin.com/in/linhdangquang/">LinkedIn</a>
-        <button id="tune" popovertarget="stations">
-          <svg class="px" viewBox="0 0 12 12" aria-hidden="true"><path d="M0 4h2v4H0zM3 1h2v10H3zM6 3h2v6H6zM9 2h2v8H9z"/></svg>{t.radio}
-        </button>
       </nav>
       <div class="tools">
       <a class="language" href={paths[other]} hreflang={other} aria-label={t.switchLanguage} title={t.switchLanguage}>
@@ -65,8 +62,7 @@ const canonical = new URL(paths[lang], Astro.site);
       {(['rain','birds','cafe'] as const).map(id =>
         <button data-station={id} aria-pressed="false">{t[id]}</button>
       )}
-      <label>{t.volume}<input type="range" min="0" max="100" value="40" /></label>
-      <button id="stop" disabled>{t.stop}</button>
+      <label>{t.volume}<input type="range" min="0" max="100" value="20" /></label>
       <span role="status" hidden>{t.audioError}</span>
     </div>
     <main>
@@ -93,7 +89,19 @@ const canonical = new URL(paths[lang], Astro.site);
           <span></span><small>Open-Meteo</small>
         </a>
       </div>
-      <span class="hint"><span>{t.hint}</span><span>{t.touch}</span></span>
+      <div class="player" role="group" aria-label={t.radio}>
+        <button id="audio" aria-label={t.start} data-start={t.start} data-stop={t.stop}>
+          <svg class="px" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M1 6h3V5h1V4h1V3h2v10H6v-1H5v-1H4v-1H1z"/>
+            <path class="waves" d="M10 5h1v1h1v4h-1v1h-1V9h1V7h-1zM12 3h1v1h1v2h1v4h-1v2h-1v1h-1v-2h1V5h-1z"/>
+            <path class="mute" d="M10 5h1v1h1v1h1V6h1V5h1v2h-1v2h1v2h-1v-1h-1V9h-1v1h-1v1h-1V9h1V7h-1z"/>
+          </svg>
+        </button>
+        <button id="tune" popovertarget="stations" title={t.radio}>
+          <span>{t.rain}</span>
+          <svg class="px" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 7h2V5h2V3h2v2h2v2h2v2H9V7H7V5H5v2H3v2H1z"/></svg>
+        </button>
+      </div>
       <div class="controls">
       <button id="motion" data-play={t.play} data-pause={t.pause} aria-label={t.pause}></button>
       <button id="out" aria-label={t.zoomOut} title={t.zoomOut}>−</button>
@@ -129,8 +137,11 @@ const canonical = new URL(paths[lang], Astro.site);
   h1{display:flex;align-items:center;font-size:24px;font-weight:700;letter-spacing:-1.45px;margin:0}
   h1 span{color:var(--accent)}
   h1 img{margin-right:11px}
-  nav,.hint{position:absolute;left:50%;translate:-50% 0;display:flex;gap:clamp(20px,3vw,58px);white-space:nowrap}
-  nav a,button,.hint,.clock{min-height:44px;display:flex;align-items:center;gap:9px}
+  nav{position:absolute;left:50%;translate:-50% 0;display:flex;gap:clamp(20px,3vw,58px);white-space:nowrap}
+  nav a,button,.clock{min-height:44px;display:flex;align-items:center;gap:9px}
+  nav a{position:relative}
+  nav a::after{content:'';position:absolute;inset:auto 0 6px;height:2px;background:var(--accent);transform:scaleX(0);transition:transform .2s}
+  nav a:is(:hover,:focus-visible)::after{transform:scaleX(1)}
   svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .px{fill:currentColor;stroke:none;shape-rendering:crispEdges}
   .tools,.language{display:flex;align-items:center;gap:18px}
@@ -138,7 +149,7 @@ const canonical = new URL(paths[lang], Astro.site);
   .language svg{width:18px}
   #light{display:flex;border-radius:30px;background:#6a987331;color:var(--muted)}
   #light button{justify-content:center;width:40px}
-  #light svg{width:35px;height:35px;padding:9px;border-radius:50%}
+  #light svg{width:35px;height:35px;padding:9px;border-radius:50%;transition:background .2s,color .2s,box-shadow .2s}
   #light button[aria-pressed=true] svg{color:#076b43;background:#f8fff3;box-shadow:0 2px 5px #0e381f26}
   main{display:grid;place-items:center;height:100svh;overflow:hidden;background:radial-gradient(#50886630 .8px,transparent 1px) center/22px 22px;user-select:none}
   #stage{--size:min(97vw,102svh);width:100%;height:100%;position:relative}
@@ -146,38 +157,46 @@ const canonical = new URL(paths[lang], Astro.site);
   #stage img,canvas{position:absolute;inset:0;margin:auto;width:100%;height:100%;pointer-events:none}
   #stage img{width:var(--size);height:var(--size)}
   #stage::before{content:"";position:absolute;top:50%;left:50%;translate:-50% 20%;width:calc(var(--size)*.78);height:calc(var(--size)*.37);background:radial-gradient(ellipse,#123d2366,transparent 69%);filter:blur(12px)}
-  canvas,.ready #stage img,body:not(.ready) :is(.spot,.hint,.controls,#steam){visibility:hidden}
+  canvas,.ready #stage img,body:not(.ready) :is(.spot,.controls,#steam){visibility:hidden}
   .ready canvas{visibility:visible}
   .ready #stage{cursor:grab}
   .ready #stage:active{cursor:grabbing}
-  .zoomed header::before,.zoomed footer::before{
-    content:"";position:absolute;z-index:-1;inset-inline:calc(-1 * var(--edge));pointer-events:none;
+  header::before,footer::before{
+    content:"";position:absolute;z-index:-1;inset-inline:calc(-1 * var(--edge));pointer-events:none;opacity:0;transition:opacity .2s;
     background:linear-gradient(var(--paper) 0%,color-mix(in srgb,var(--paper) 94%,transparent) 72%,transparent);
   }
-  .zoomed header::before{top:-4svh;bottom:-34px}
-  .zoomed footer::before{top:-32px;bottom:-3svh;transform:rotate(180deg)}
-  .zoomed .hint{display:none}
+  .zoomed header::before,.zoomed footer::before{opacity:1}
+  header::before{top:-4svh;bottom:-34px}
+  footer::before{top:-32px;bottom:-3svh;transform:rotate(180deg)}
   .zoomed #stage::before{display:none}
   .spot{position:absolute;z-index:1;top:0;left:0;width:44px;height:44px;translate:-50% -50%;display:grid;place-items:center}
   .spot[hidden]{display:none}
   #radio.playing::before{background:#8cff84;box-shadow:0 0 12px #7bffad}
   .spot::before{content:"";border:3px solid #f7fff6;border-radius:50%;width:11px;height:11px;background:#15995a;box-shadow:0 0 0 6px #ffffff45,0 2px 8px #123b2570;transition:scale .2s}
   .spot:hover::before,.spot:focus-visible::before{scale:1.25}
-  .spot::after{content:attr(aria-label);position:absolute;bottom:100%;background:#153c2d;color:#f7fff6;border-radius:8px;padding:5px 10px;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}
-  .spot:hover::after,.spot:focus-visible::after{opacity:1}
+  .spot::after{content:attr(aria-label);position:absolute;bottom:100%;background:#153c2d;color:#f7fff6;border-radius:8px;padding:5px 10px;white-space:nowrap;opacity:0;translate:0 5px;transition:opacity .2s,translate .2s;pointer-events:none}
+  .spot:hover::after,.spot:focus-visible::after{opacity:1;translate:0 0}
   #cat::before{display:none}
   #cat svg{opacity:0;fill:#5affaa;stroke:#164c32;stroke-width:.75;width:28px;height:28px;filter:drop-shadow(0 2px 4px #15412a55)}
   #cat.happy::after{opacity:0}
   #cat.happy svg{opacity:1;translate:0 -46px;animation:float .95s ease-out}
   @keyframes float{from{scale:.2;translate:0 -15px}40%{scale:1.18}to{scale:1}}
   footer{bottom:3svh;font-size:13px;color:var(--muted)}
-  .hint{pointer-events:none}
-  .hint span:last-child{display:none}
-  @media(pointer:coarse){.hint span:first-child{display:none}.hint span:last-child{display:inline}}
-  .controls{display:flex;align-items:center}
-  .controls button{min-width:44px;justify-content:center}
+  .player,.controls{display:flex;align-items:center;border-radius:28px;background:color-mix(in srgb,var(--paper) 90%,var(--accent));box-shadow:inset 0 0 0 1px #72937822}
+  .player{position:absolute;left:50%;translate:-50% 0;white-space:nowrap;color:var(--ink)}
+  .controls button,#audio{width:44px;justify-content:center;border-radius:50%;transition:background .18s,color .18s,scale .18s}
+  .controls button:hover,#audio:hover{background:#6a987326}
+  .controls button:disabled{opacity:.36;cursor:default}
+  #audio{position:relative}
+  #audio::after{content:"";position:absolute;right:0;height:17px;width:1px;background:#72937866}
+  #audio .waves,#audio.playing .mute{display:none}
+  #audio.playing .waves{display:block}
+  #audio.playing{color:var(--accent)}
+  #tune{padding:0 16px 0 13px;border-radius:0 24px 24px 0}
+  #tune svg{width:13px;transition:rotate .2s}
+  body:has(#stations:popover-open) #tune svg{rotate:180deg}
   #in,#out{font-size:23px}
-  #reset{margin-left:6px;font-size:0;gap:0}
+  #reset{font-size:0;gap:0}
   #motion::before{content:'';width:4px;height:14px;border-inline:3px solid}
   #motion.paused::before{width:0;height:0;border:8px solid transparent;border-left:12px solid;translate:5px 0}
   #weather:not([hidden]){display:grid;font-size:12px;padding-left:10px;border-left:1px solid #72937877}
@@ -188,22 +207,22 @@ const canonical = new URL(paths[lang], Astro.site);
   #steam path:last-child{animation-delay:-2s}
   @keyframes rise{0%,100%{opacity:0}40%{opacity:.68}to{transform:translate(4px,-12px)}}
   body:has(#motion.paused) #steam{display:none}
-  #stations{border:1px solid #72937855;border-radius:18px;background:var(--paper);color:var(--ink);padding:16px;width:min(282px,90vw);inset:calc(4svh + 54px) auto auto 50%;translate:-25% 0;margin:0;box-shadow:0 12px 48px #07291544}
+  #stations{border:1px solid #72937855;border-radius:18px;background:var(--paper);color:var(--ink);padding:12px;width:min(270px,90vw);inset:auto auto calc(3svh + 56px) 50%;translate:-50% 0;margin:0;box-shadow:0 12px 48px #07291544}
   #stations button{width:100%;padding:0 12px;border-radius:10px}
   #stations button[aria-pressed=true]{background:#6a987331;color:var(--accent)}
-  #stations button[aria-pressed=true]::after{content:'●';margin-left:auto}
+  #stations button[aria-pressed=true]::after{content:'';width:8px;height:8px;background:currentColor;border-radius:50%;margin-left:auto}
   #stations label{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 12px;font-size:13px}
-  #stations input{width:58%;accent-color:var(--accent)}
-  #stations button:disabled{opacity:.55;cursor:default}
-  #tune.playing{color:var(--accent)}
-  #tune.playing svg{filter:drop-shadow(0 0 3px #24ce7c99)}
+  #stations input{width:58%;height:36px;accent-color:var(--accent);cursor:pointer}
+  #stations label{margin-top:6px;border-top:1px solid #72937844}
+  #stations:popover-open,dialog[open]{animation:appear .2s ease-out}
+  @keyframes appear{from{opacity:0;transform:translateY(8px) scale(.98)}}
   .clock i{width:8px;height:8px;background:#1ba361;border-radius:50%}
   time{font-variant-numeric:tabular-nums}
   dialog{width:min(92vw,520px);max-height:86svh;border:0;padding:32px;border-radius:22px;background:var(--paper);color:var(--ink);box-shadow:0 20px 90px #17131235}
   dialog::backdrop{background:#19192265;backdrop-filter:blur(6px)}
   @media(scripting:none){
     dialog:target{display:block;position:fixed;inset:0;z-index:4}
-    #light,#tune{visibility:hidden}
+    #light,.player{visibility:hidden}
   }
   .close{position:absolute;top:12px;right:12px;font:28px Arial;width:44px;height:44px;display:grid;place-items:center}
   h2{font-size:27px;letter-spacing:-.04em;margin:0 0 18px}
@@ -216,39 +235,50 @@ const canonical = new URL(paths[lang], Astro.site);
     header{top:2svh}
     nav{top:calc(100% + 12px);gap:clamp(14px,4vw,26px);font-size:14px}
     h1{font-size:21px}
-    #stations{inset:calc(2svh + 102px) 5vw auto auto;translate:none}
     #stage{--size:min(107vw,84svh)}
-    .hint{bottom:calc(100% + 10px);font-size:12px}
     footer{bottom:1svh}
     dialog{padding:26px 21px}
+  }
+  @media(max-width:700px) and (orientation:portrait){
+    .player{bottom:calc(100% + 12px)}
+    #stations{bottom:calc(1svh + 114px)}
+    footer::before{top:-98px}
+    #stage{--size:min(110vw,78svh)}
+  }
+  @media(max-width:760px){
+    .clock{gap:5px;flex-wrap:wrap;align-content:center;max-width:125px}
+    #weather:not([hidden]){width:100%;display:flex;gap:6px;font-size:11px;padding:0;border:0;white-space:nowrap}
+    #weather span{font-size:0}
+    #weather span::after{content:attr(data-temp);font-size:11px}
   }
   @media(max-width:480px){
     #light button{width:34px}
     .tools{gap:4px}
-    .clock{gap:5px;flex-wrap:wrap;align-content:center;max-width:125px}
-    #weather:not([hidden]){width:100%;display:flex;gap:6px;font-size:11px;padding:0;border:0}
-    #weather span{font-size:0}
-    #weather span::after{content:attr(data-temp);font-size:11px}
-    .controls button{min-width:40px}
-    #reset{margin:0}
-    #tune{gap:4px}
-    #tune svg{width:16px}
+    .controls button{width:40px}
   }
   @media(max-height:520px) and (orientation:landscape){
     .zoomed header::before{bottom:-26px}
     header{top:4px}
     h1{font-size:18px}
     nav{position:static;translate:none;font-size:12px;gap:12px}
-    #stations{inset:54px 10vw auto auto;max-height:calc(100svh - 64px)}
-    .clock{max-width:50%}
-    .hint{display:none}
+    #stations{max-height:calc(100svh - 68px);bottom:54px}
     footer{bottom:2px}
     #stage{--size:82svh}
   }
-  @media(max-width:620px) and (orientation:landscape){
+  @media(max-width:700px) and (orientation:landscape){
+    .language svg{display:none}
+    .controls button{width:36px}
+    #tune{padding:0 9px}
+    footer{font-size:12px}
+  }
+  @media(max-width:510px) and (orientation:landscape){
     .zoomed header::before{bottom:-70px}
     nav{position:absolute;top:44px;translate:-50% 0}
-    #stage{--size:71svh}
+    #stage{--size:60svh}
+    #tune span{display:none}
+    #tune{min-width:38px;justify-content:center}
+    #weather:not([hidden]){display:none}
+    .controls button{width:32px}
   }
   @media(max-width:360px){
     body{--edge:14px}
@@ -257,5 +287,5 @@ const canonical = new URL(paths[lang], Astro.site);
     .language svg{display:none}
     #light svg{width:33px;height:33px}
   }
-  @media(prefers-reduced-motion:reduce){*,#cat.happy svg{transition:none!important;animation:none}}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after,#stations:popover-open,dialog[open],#cat.happy svg{transition:none!important;animation:none}}
 </style>
