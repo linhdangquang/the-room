@@ -36,8 +36,8 @@ const canonical = new URL(paths[lang], Astro.site);
       <h1><img src="/cat.svg" width="38" height="38" alt="" />dqlinh<span>.dev</span></h1>
       <nav aria-label="Portfolio">
         <a href="#about">{t.about}</a>
-        <a href="https://github.com/linhdangquang">GitHub ↗</a>
-        <a href="https://www.linkedin.com/in/linhdangquang/">LinkedIn ↗</a>
+        <a href="https://github.com/linhdangquang">GitHub</a>
+        <a href="https://www.linkedin.com/in/linhdangquang/">LinkedIn</a>
       </nav>
       <div class="tools">
       <a class="language" href={paths[other]} hreflang={other} aria-label={t.switchLanguage} title={t.switchLanguage}>
@@ -54,7 +54,7 @@ const canonical = new URL(paths[lang], Astro.site);
       <div id="stage">
         <img src="/room.webp" alt={t.room} />
         <canvas aria-hidden="true"></canvas>
-        <a class="spot" id="github" href="https://github.com/linhdangquang" aria-label="GitHub ↗"></a>
+        <a class="spot" id="github" href="https://github.com/linhdangquang" aria-label="GitHub"></a>
         <a class="spot" id="notebook" href="#about" aria-label={t.about}></a>
         <button class="spot" aria-label={t.lightOn} data-on={t.lightOn} data-off={t.lightOff} id="lamp"></button>
         <button class="spot" id="cat" aria-label={t.cat}>
@@ -72,8 +72,8 @@ const canonical = new URL(paths[lang], Astro.site);
       <img src="/cat.svg" width="64" height="64" alt="" />
       <h2 id="bio-title">{t.hello}</h2>
       <p>{t.bio}</p>
-      <a class="link" href="https://github.com/linhdangquang">GitHub ↗</a>
-      <a class="link" href="https://www.linkedin.com/in/linhdangquang/">LinkedIn ↗</a>
+      <a class="link" href="https://github.com/linhdangquang">GitHub</a>
+      <a class="link" href="https://www.linkedin.com/in/linhdangquang/">LinkedIn</a>
     </dialog>
     <script>import '../interaction.js';</script>
   </body>
