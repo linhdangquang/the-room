@@ -1,9 +1,31 @@
-export function skyAt(time, mode) {
+function minutes(time) {
+  const [h,m]=time.split(':').map(Number);
+  return h*60+m;
+}
+
+export function skyAt(time, mode, daylight) {
   if (mode === 'day' || mode === 'night') return mode;
-  const hour = Number(time.slice(0, 2));
-  if (hour < 5 || hour >= 19) return 'night';
-  if (hour < 7 || hour >= 17) return 'twilight';
+  const now=minutes(time);
+  const rise=minutes(daylight?.sunrise ?? '06:00');
+  const set=minutes(daylight?.sunset ?? '18:00');
+  if (now < rise-60 || now >= set+60) return 'night';
+  if (now < rise+60 || now >= set-60) return 'twilight';
   return 'day';
+}
+
+export function weatherDetails({current,daily} = {}) {
+  const observation=weatherAt(current);
+  if (!observation) return null;
+  const localTime=value=>typeof value==='string' && /T([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value.slice(-5) : null;
+  const sunrise=localTime(daily?.sunrise?.[0]);
+  const sunset=localTime(daily?.sunset?.[0]);
+  return {
+    ...observation,
+    humidity:current.relative_humidity_2m,
+    wind:current.wind_speed_10m,
+    feels:current.apparent_temperature,
+    sunrise, sunset,
+  };
 }
 
 export function weatherAt(current) {

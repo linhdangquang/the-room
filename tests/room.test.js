@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { handAngles, labelPositions } from '../src/room.js';
 
 test('Explore separates closely spaced labels on a landscape phone', () => {
-  const points=[{x:306,y:213},{x:318,y:126},{x:232,y:152},{x:277,y:144},{x:350,y:148}];
+  const points=[{x:306,y:213},{x:318,y:126},{x:232,y:152},{x:277,y:144},{x:350,y:148},{x:213,y:120}];
   const labels=labelPositions(points,568,320);
   for (const [i,label] of labels.entries()) {
     assert.ok(label.x>=62 && label.x<=506 && label.y>=65 && label.y<=250);

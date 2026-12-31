@@ -59,7 +59,7 @@ const canonical = new URL(paths[lang], Astro.site);
       </div>
     </header>
     <div id="stations" popover aria-label={t.radio} role="group">
-      {(['rain','birds','cafe'] as const).map(id =>
+      {(['rain','birds','cafe','lofi','ambient','synthwave','acoustic'] as const).map(id =>
         <button data-station={id} aria-pressed="false">{t[id]}</button>
       )}
       <label>{t.volume}<input type="range" min="0" max="100" value="20" /></label>
@@ -68,6 +68,7 @@ const canonical = new URL(paths[lang], Astro.site);
     <main>
       <div id="stage">
         <button class="spot" aria-label={t.radio} id="radio" popovertarget="stations"></button>
+        <button class="spot" aria-label={t.forecast} id="window" aria-haspopup="dialog" aria-controls="forecast"></button>
         <svg id="steam" viewBox="0 0 40 60" aria-hidden="true">
           <path d="M13 54C-1 37 28 30 10 10"/>
           <path d="M22 55C38 35 9 28 23 4"/>
@@ -85,9 +86,9 @@ const canonical = new URL(paths[lang], Astro.site);
     </main>
     <footer>
       <div class="clock"><i></i>{t.city} <time></time>
-        <a id="weather" href="https://open-meteo.com/" data-labels={JSON.stringify(t.weather)} hidden>
+        <button id="weather" aria-haspopup="dialog" aria-controls="forecast" data-labels={JSON.stringify(t.weather)} hidden>
           <span></span><small>Open-Meteo</small>
-        </a>
+        </button>
       </div>
       <div class="shortcuts">
       <button id="explore" aria-pressed="false" aria-controls="stage" title={t.explore}>
@@ -117,6 +118,24 @@ const canonical = new URL(paths[lang], Astro.site);
       <button id="reset" title={t.reset} aria-label={t.reset}><svg class="px" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 0h2v3H5zM5 9h2v3H5zM0 5h3v2H0zM9 5h3v2H9zM5 5h2v2H5z"/></svg></button>
       </div>
     </footer>
+    <dialog id="forecast" aria-labelledby="weather-title">
+      <button class="close" aria-label={t.close}><svg class="px" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1h2v2H1zM3 3h2v2H3zM5 5h2v2H5zM7 3h2v2H7zM9 1h2v2H9zM3 7h2v2H3zM1 9h2v2H1zM7 7h2v2H7zM9 9h2v2H9z"/></svg></button>
+      <h2 id="weather-title">{t.city}</h2>
+      <div role="status" id="report">
+        <span id="weather-error">{t.offline}</span>
+        <button id="retry" data-loading={t.loading} data-retry={t.retry}>{t.retry}</button>
+        <div id="observation" data-feels={t.feels} hidden>
+          <strong></strong>
+          <p></p>
+          <dl>
+            {(['humidity','wind','sunrise','sunset'] as const).map(field =>
+              <div><dt>{t[field]}</dt><dd data-field={field}></dd></div>
+            )}
+          </dl>
+        </div>
+      </div>
+      <a class="link" href="https://open-meteo.com/">Open-Meteo</a>
+    </dialog>
     <dialog id="about" aria-labelledby="bio-title">
       <a class="close" href="#" aria-label={t.close}><svg class="px" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1h2v2H1zM3 3h2v2H3zM5 5h2v2H5zM7 3h2v2H7zM9 1h2v2H9zM3 7h2v2H3zM1 9h2v2H1zM7 7h2v2H7zM9 9h2v2H9z"/></svg></a>
       <img src="/cat.svg" width="64" height="64" alt="" />
@@ -215,8 +234,18 @@ const canonical = new URL(paths[lang], Astro.site);
   #reset{font-size:0;gap:0}
   #motion::before{content:'';width:4px;height:14px;border-inline:3px solid}
   #motion.paused::before{width:0;height:0;border:8px solid transparent;border-left:12px solid;translate:5px 0}
-  #weather:not([hidden]){display:grid;font-size:12px;padding-left:10px;border-left:1px solid #72937877}
+  #weather[hidden],#retry[hidden]{display:none}
+  #weather:not([hidden]){display:grid;gap:0;text-align:left;font-size:12px;padding-left:10px;border-left:1px solid #72937877}
   #weather small{font-size:10px}
+  #forecast{width:min(92vw,400px)}
+  #forecast h2{margin-bottom:6px;font-size:21px}
+  #observation strong{font-size:46px;line-height:1.3;letter-spacing:-.06em}
+  #observation p{margin:0 0 20px}
+  #observation dl{display:grid;grid-template-columns:1fr 1fr;gap:14px;border-top:1px solid #72937855;padding-top:16px;margin:0}
+  #observation dt{color:var(--muted);font-size:13px}
+  #observation dd{margin:0;font-size:18px;font-variant-numeric:tabular-nums}
+  #forecast .link{font-size:12px}
+  #retry{color:var(--accent);font-weight:700}
   #steam{position:absolute;z-index:1;translate:-50% -95%;width:3.6%;height:auto;pointer-events:none;color:white;stroke-width:3px;filter:blur(.6px)}
   #steam path{animation:rise 2.6s ease-in-out infinite}
   #steam path:nth-child(2){animation-delay:-1.4s}
@@ -263,7 +292,7 @@ const canonical = new URL(paths[lang], Astro.site);
   }
   @media(max-width:920px){
     .clock{gap:5px;flex-wrap:wrap;align-content:center;max-width:125px}
-    #weather:not([hidden]){width:100%;display:flex;gap:6px;font-size:11px;padding:0;border:0;white-space:nowrap}
+    #weather:not([hidden]){width:100%;min-height:20px;display:flex;gap:6px;font-size:11px;padding:0;border:0;white-space:nowrap}
     #weather span{font-size:0}
     #weather span::after{content:attr(data-temp);font-size:11px}
   }

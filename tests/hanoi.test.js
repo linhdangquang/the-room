@@ -1,6 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { skyAt, weatherAt } from '../src/hanoi.js';
+import { skyAt, weatherAt, weatherDetails } from '../src/hanoi.js';
+
+test('uses Hanoi sunrise and sunset for automatic lighting with safe fallbacks', () => {
+  const current={weather_code:2,temperature_2m:22,relative_humidity_2m:60};
+  const daily={sunrise:['2026-12-31T06:32'],sunset:['2026-12-31T17:25']};
+  const conditions=weatherDetails({current,daily});
+  assert.equal(conditions.humidity,60);
+  assert.equal(skyAt('07:10','auto',conditions),'twilight');
+  assert.equal(skyAt('18:40','auto',conditions),'night');
+  assert.equal(skyAt('18:40','auto',weatherDetails({current})),'twilight');
+  assert.equal(weatherDetails({current,daily:{sunrise:['invalid']}}).sunrise,null);
+  assert.equal(weatherDetails({}),null);
+});
 
 test('Hanoi lighting switches at dawn and dusk, with manual overrides', () => {
   const times = ['04:59','05:00','07:00','16:59','17:00','19:00','23:59'];

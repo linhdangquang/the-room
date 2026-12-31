@@ -1,4 +1,4 @@
-import { skyAt, weatherAt } from './hanoi.js';
+import { skyAt, weatherDetails } from './hanoi.js';
 import { setupRadio } from './radio.js';
 
 const stage = document.querySelector('#stage');
@@ -31,13 +31,18 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
     else about.close();
   };
 });
-about.onclick = e => {
-  if (e.target !== about) return;
-  const rect = about.getBoundingClientRect();
-  if (e.clientX<rect.left || e.clientX>rect.right || e.clientY<rect.top || e.clientY>rect.bottom) about.close();
-};
+const forecast=document.querySelector('#forecast');
+weather.onclick=document.querySelector('#window').onclick=()=>forecast.showModal();
+forecast.querySelector('.close').onclick=()=>forecast.close();
+for (const dialog of [about,forecast]) {
+  dialog.onclick = e => {
+    if (e.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (e.clientX<rect.left || e.clientX>rect.right || e.clientY<rect.top || e.clientY>rect.bottom) dialog.close();
+  };
+}
 function updateLight() {
-  const sky = skyAt(clock.textContent, mode);
+  const sky = skyAt(clock.textContent, mode, conditions);
   const night = sky === 'night';
   document.body.classList.toggle('night',night);
   for (const button of modes) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
@@ -53,32 +58,64 @@ function chooseMode(value) {
   try { sessionStorage.setItem('lighting',mode); } catch { /* The toggle still works. */ }
 }
 for (const button of modes) button.onclick = () => chooseMode(button.dataset.mode);
-lamp.onclick = () => chooseMode(skyAt(clock.textContent,mode) === 'day' ? 'night' : 'day');
+lamp.onclick = () => chooseMode(skyAt(clock.textContent,mode,conditions) === 'day' ? 'night' : 'day');
 
+const observation=document.querySelector('#observation');
+const retry=document.querySelector('#retry');
+const failure=document.querySelector('#weather-error');
+const refreshInterval=15*60*1000;
+let lastCheck=0;
 async function updateWeather() {
-  if (document.hidden) return;
+  if (document.hidden || retry.disabled) return;
+  lastCheck=Date.now();
+  retry.disabled=true;
+  retry.textContent=retry.dataset.loading;
+  failure.hidden=true;
   try {
-    const response = await fetch('https://api.open-meteo.com/v1/forecast?latitude=21.0285&longitude=105.8542&current=temperature_2m,weather_code', {
+    const params=new URLSearchParams({
+      latitude:'21.0285',longitude:'105.8542',timezone:'Asia/Ho_Chi_Minh',
+      current:'temperature_2m,weather_code,apparent_temperature,relative_humidity_2m,wind_speed_10m',
+      daily:'sunrise,sunset',forecast_days:'1',
+    });
+    const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, {
       signal: AbortSignal.timeout(8000), referrerPolicy: 'no-referrer',
     });
-    conditions = response.ok ? weatherAt((await response.json()).current) : null;
+    conditions = response.ok ? weatherDetails(await response.json()) : null;
   } catch {
     conditions = null;
   }
-  weather.hidden = !conditions;
+  retry.disabled=false;
+  retry.textContent=retry.dataset.retry;
+  retry.hidden=failure.hidden=!!conditions;
+  weather.hidden=observation.hidden=!conditions;
   if (conditions) {
     const label = JSON.parse(weather.dataset.labels)[conditions.sky];
     const temp = `${conditions.temperature}°C`;
     const summary = weather.querySelector('span');
     summary.dataset.temp = temp;
     summary.textContent = weather.title = `${label} · ${temp}`;
+    observation.querySelector('strong').textContent=temp;
+    const feels=Number.isFinite(conditions.feels) ? ` · ${observation.dataset.feels} ${Math.round(conditions.feels)}°C` : '';
+    observation.querySelector('p').textContent=label+feels;
+    for (const field of observation.querySelectorAll('[data-field]')) {
+      const name=field.dataset.field;
+      const value=conditions[name];
+      if (name==='sunrise'||name==='sunset') field.textContent=value || '—';
+      else field.textContent=Number.isFinite(value) ? Math.round(value)+(name==='wind'?' km/h':'%') : '—';
+    }
   }
   updateLight();
 }
+retry.onclick=updateWeather;
+document.addEventListener('visibilitychange',()=>{
+  if (document.hidden) return;
+  updateTime();
+  if (Date.now()-lastCheck>=refreshInterval) updateWeather();
+});
 updateTime();
 updateWeather();
 setInterval(updateTime, 10000);
-setInterval(updateWeather, 15*60*1000);
+setInterval(updateWeather, refreshInterval);
 const effect=setupRadio();
 document.addEventListener('click',event=>{
   const control=event.target.closest('a,button');
@@ -90,6 +127,7 @@ document.addEventListener('click',event=>{
   else effect('tap');
 });
 about.addEventListener('close',()=>effect('paper'));
+forecast.addEventListener('close',()=>effect('tap'));
 const canvas = document.querySelector('canvas');
 if (canvas.getContext('webgl2',{alpha:true,antialias:true})) {
   import('./room.js').then(({mountRoom})=>mountRoom(stage,effect)).then(update => {

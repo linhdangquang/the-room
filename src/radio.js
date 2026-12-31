@@ -1,4 +1,5 @@
 import { renderEffect } from './effects.js';
+import { music, tracks } from './music.js';
 
 // A filtered noise bed with short, randomly timed sounds. No audio downloads.
 function ambience(ctx, station, output) {
@@ -119,7 +120,7 @@ export function setupRadio() {
     if (playing!==next) {
       fade?.();
       output?.gain.setTargetAtTime(active ? volume.valueAsNumber/100 : 0,ctx.currentTime,.015);
-      fade=active ? ambience(ctx,station,output) : null;
+      fade=active ? (tracks[station] ? music(ctx,station,output) : ambience(ctx,station,output)) : null;
       playing=next;
     }
     for (const button of options) {

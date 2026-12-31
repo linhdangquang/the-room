@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const oak = 0xb67543, honey = 0xe4a467, walnut = 0x704730, ink = 0x323138;
 const cream = 0xffedcd, jade = 0x10825c, moss = 0x538447;
@@ -98,6 +99,38 @@ export function handAngles(time) {
   return [-(hour%12 + minute/60)*Math.PI/6, -minute*Math.PI/30];
 }
 
+// Static pieces share one finish. Keep separate batches for indexed and plain geometry.
+function batchFixtures(scene) {
+  const batches = [[], []];
+  scene.updateMatrixWorld();
+  for (const root of [...scene.children]) {
+    if (root.userData.action) continue;
+    const pieces=[];
+    root.traverse(mesh=>{
+      if (mesh.isMesh && mesh.castShadow && mesh.material.isMeshStandardMaterial && !mesh.material.map) {
+        pieces.push(mesh);
+      }
+    });
+    for (const mesh of pieces) {
+      const geometry=mesh.geometry;
+      geometry.applyMatrix4(mesh.matrixWorld);
+      geometry.deleteAttribute('uv');
+      const colors=new Float32Array(geometry.attributes.position.count*3);
+      for (let i=0;i<colors.length;i+=3) mesh.material.color.toArray(colors,i);
+      geometry.setAttribute('color',new T.BufferAttribute(colors,3));
+      batches[geometry.index ? 1 : 0].push(geometry);
+      mesh.removeFromParent();
+    }
+  }
+  const finish=new T.MeshStandardMaterial({vertexColors:true});
+  for (const batch of batches) {
+    if (!batch.length) continue;
+    const mesh=new T.Mesh(mergeGeometries(batch),finish);
+    mesh.castShadow=mesh.receiveShadow=true;
+    scene.add(mesh);
+  }
+}
+
 async function buildRoom(canvas) {
   const { scene: lamp } = await new GLTFLoader().loadAsync('/lamp.glb');
   const renderer = new T.WebGLRenderer({ canvas,alpha:true,antialias:true });
@@ -116,15 +149,15 @@ async function buildRoom(canvas) {
     return mesh;
   }
   function box(x,y,z,w,h,d,c,r=0,group) {
-    return put(r ? new RoundedBoxGeometry(w,h,d,2,r) : new T.BoxGeometry(w,h,d), c,x,y,z,group);
+    return put(r ? new RoundedBoxGeometry(w,h,d,r<.04?1:2,r) : new T.BoxGeometry(w,h,d), c,x,y,z,group);
   }
   function ball(x,y,z,w,h,d,c,group) {
-    const m = put(new T.SphereGeometry(1,24,16),c,x,y,z,group);
+    const m = put(new T.SphereGeometry(1,16,12),c,x,y,z,group);
     m.scale.set(w,h,d);
     return m;
   }
   function cyl(x,y,z,r,h,c,bottom=r,group) {
-    return put(new T.CylinderGeometry(r,bottom,h,40),c,x,y,z,group);
+    return put(new T.CylinderGeometry(r,bottom,h,r<.09?12:40),c,x,y,z,group);
   }
   function rod(start,end,r,c,group) {
     const a = new T.Vector3(...start), b = new T.Vector3(...end);
@@ -174,7 +207,8 @@ async function buildRoom(canvas) {
       box(x,-.035,-2.5+(i+.5)*5/14,w-.01,.07,5/14-.008,[0xd39b69,0xd8a371,0xd9a575,0xe3ad79][(i+Math.round(w))%4],.012);
     }
   }
-  box(0,1.98,-2.55,6.25,4,.17,0x82c4a2,.035);
+  // End the wall inside the posts so the green and wood faces never share a plane.
+  box(0,1.98,-2.55,6.10,4,.17,0x82c4a2,.035);
   const wall=0xd3e5c4;
   box(-3.04,.64,0,.18,1.32,5.1,wall);
   box(-3.04,3.76,0,.18,.44,5.1,wall);
@@ -189,6 +223,7 @@ async function buildRoom(canvas) {
   const view=put(new T.PlaneGeometry(3.1,2.36),windowMaterial,-3.09,2.42,0);
   view.rotation.y=Math.PI/2;
   view.castShadow=false;
+  view.userData.action='window';
   for(const z of [-1.47,0,1.47]) box(-2.96,2.42,z,.18,2.36,.105,cream,.018);
   for(const y of [1.3,2.48,3.55]) box(-2.96,y,0,.18,.09,3.05,cream,.015);
   box(-2.84,1.29,0,.51,.105,3.25,honey,.025);
@@ -390,6 +425,7 @@ async function buildRoom(canvas) {
     return flick>0 || (phase>=3.7 && phase<=7) || (phase>=16 && phase<=19);
   }
   plant(2.59,0,-.38,.81,cream);
+  batchFixtures(scene);
 
   let lastSky;
   function setLight(period, weather='clear') {
@@ -406,6 +442,7 @@ async function buildRoom(canvas) {
     light.intensity=night?3.8:dusk?2:0;
     windowMaterial.map.dispose();
     windowMaterial.map=landscape(period,weather);
+    view.material.map=windowMaterial.map;
     bulb.material.color.set(night||dusk?0xffed80:cream);
     renderer.shadowMap.needsUpdate=true;
   }
@@ -451,6 +488,7 @@ export async function mountRoom(stage,effect) {
     steam: new T.Vector3(1.8,1.57,-1.102),
     notebook: new T.Vector3(-1.14,1.47,-1.18),
     lamp: new T.Vector3(1.98,2.15,-1.59),
+    window: new T.Vector3(-2.97,2.66,.52),
   };
   const ray = new T.Raycaster();
   const initial = .61;
@@ -481,7 +519,8 @@ export async function mountRoom(stage,effect) {
     camera.zoom=approach(camera.zoom,targetZoom);
     focus.x=approach(focus.x,offset.x);
     focus.y=approach(focus.y,offset.y);
-    const halfWidth=stage.clientWidth*5/size, halfHeight=stage.clientHeight*5/size;
+    const width=stage.clientWidth, height=stage.clientHeight;
+    const halfWidth=width*5/size, halfHeight=height*5/size;
     camera.left=focus.x-halfWidth;
     camera.right=focus.x+halfWidth;
     camera.top=focus.y+halfHeight;
@@ -499,11 +538,11 @@ export async function mountRoom(stage,effect) {
       marker.style.left=`${(1+p.x)*50}%`;
       marker.style.top=`${(1-p.y)*50}%`;
       if (exploring && !marker.hidden && marker!==steam) {
-        points.push({marker,x:(1+p.x)*stage.clientWidth/2,y:(1-p.y)*stage.clientHeight/2});
+        points.push({marker,x:(1+p.x)*width/2,y:(1-p.y)*height/2});
       }
     }
     if (points.length) {
-      const labels=labelPositions(points,stage.clientWidth,stage.clientHeight);
+      const labels=labelPositions(points,width,height);
       points.forEach(({marker,x,y},i)=>{
         const dx=labels[i].x-x, dy=labels[i].y-y;
         marker.style.setProperty('--label-lift',`${-dy}px`);
@@ -520,16 +559,16 @@ export async function mountRoom(stage,effect) {
   }
   // Many objects share materials. Only swap meshes belonging to highlighted objects.
   const highlights = new Map();
-  for (const object of scene.children) {
+  const targets=scene.children.filter(object=>object.userData.action);
+  for (const object of targets) {
     const id=object.userData.action;
-    if (!id) continue;
     const parts=[];
     object.traverse(mesh=>{
       if (!mesh.isMesh) return;
       const base=mesh.material;
       const lit=base.clone();
       if (lit.emissive) lit.emissive.setHex(0x665333);
-      else lit.color.multiplyScalar(2);
+      else lit.color.multiplyScalar(id==='window'?1.3:2);
       parts.push({mesh,base,lit});
     });
     highlights.set(id,parts);
@@ -539,7 +578,10 @@ export async function mountRoom(stage,effect) {
     for (const [key,parts] of highlights) {
       const lit=exploring || key===active;
       document.getElementById(key).classList.toggle('lit',lit);
-      for (const part of parts) part.mesh.material=lit ? part.lit : part.base;
+      for (const part of parts) {
+        if (part.base.map) part.lit.map=part.base.map;
+        part.mesh.material=lit ? part.lit : part.base;
+      }
     }
     request();
   }
@@ -564,7 +606,7 @@ export async function mountRoom(stage,effect) {
     let seen=false;
     try { seen=sessionStorage.getItem('room-tour')==='seen'; } catch {}
     if (!seen) {
-      const tour=['github','notebook','radio','lamp','cat'];
+      const tour=['github','notebook','radio','lamp','window','cat'];
       const events=new AbortController();
       let timeout;
       function endTour() {
@@ -625,13 +667,13 @@ export async function mountRoom(stage,effect) {
   }
   new MutationObserver(syncClock).observe(clock,{childList:true});
   syncClock();
-  function zoom(value, x=0, y=0) {
+  function zoom(value, x=0, y=0, dx=0, dy=0) {
     const next=T.MathUtils.clamp(value,.8,2.2);
     if (next!==targetZoom) effect(next>targetZoom ? 'in' : 'out');
     const delta=1/targetZoom-1/next;
     const limit=Math.max(0,5-5/next);
-    offset.x=T.MathUtils.clamp(offset.x+x*delta,-limit,limit);
-    offset.y=T.MathUtils.clamp(offset.y+y*delta,-limit,limit);
+    offset.x=T.MathUtils.clamp(offset.x+x*delta-10*dx/(size*targetZoom),-limit,limit);
+    offset.y=T.MathUtils.clamp(offset.y+y*delta+10*dy/(size*targetZoom),-limit,limit);
     targetZoom=next;
     document.querySelector('#out').disabled=next===.8;
     document.querySelector('#in').disabled=next===2.2;
@@ -646,9 +688,9 @@ export async function mountRoom(stage,effect) {
   }
   resize();
   new ResizeObserver(resize).observe(stage);
-  function zoomAt(value,x,y) {
+  function zoomAt(value,x,y,dx,dy) {
     const rect=canvas.getBoundingClientRect();
-    zoom(value,10*(x-rect.left-rect.width/2)/size,10*(rect.top+rect.height/2-y)/size);
+    zoom(value,10*(x-rect.left-rect.width/2)/size,10*(rect.top+rect.height/2-y)/size,dx,dy);
   }
   const pageZoomed=()=>window.visualViewport?.scale>1;
   stage.addEventListener('wheel',e=>{
@@ -659,7 +701,7 @@ export async function mountRoom(stage,effect) {
   function hit(e) {
     const rect=canvas.getBoundingClientRect();
     ray.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},camera);
-    let object=ray.intersectObjects(scene.children)[0]?.object;
+    let object=ray.intersectObjects(targets)[0]?.object;
     while (object && !object.userData.action) object=object.parent;
     return object?.userData.action;
   }
@@ -706,15 +748,19 @@ export async function mountRoom(stage,effect) {
     }
     if (!e.isPrimary || e.target!==stage) return;
     stage.setPointerCapture(e.pointerId);
-    pointer={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,elevation,moved:false};
+    pointer={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,elevation,moved:false,pan:e.shiftKey && targetZoom>1};
   };
   stage.onpointermove=e=>{
     if (pageZoomed()) return;
-    if (touches.has(e.pointerId)) touches.set(e.pointerId,e);
-    if (touches.size===2) {
+    const previous=touches.get(e.pointerId);
+    if (previous) touches.set(e.pointerId,e);
+    if (previous && touches.size===2) {
       const pair=[...touches.values()];
       const [a,b]=pair, next=gap(pair);
-      if (distance && next) zoomAt(targetZoom*next/distance,(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2);
+      if (distance && next) {
+        zoomAt(targetZoom*next/distance,(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2,
+          (e.clientX-previous.clientX)/2,(e.clientY-previous.clientY)/2);
+      }
       distance=next;
       return;
     }
@@ -731,6 +777,12 @@ export async function mountRoom(stage,effect) {
     if (!pointer.moved && Math.hypot(dx,dy)<5) return;
     pointer.moved=true;
     stage.style.cursor='grabbing';
+    if (pointer.pan) {
+      zoom(targetZoom,0,0,dx,dy);
+      pointer.x=e.clientX;
+      pointer.y=e.clientY;
+      return;
+    }
     rotate(pointer.yaw-dx*2/size,pointer.elevation+dy/size);
   };
   stage.onpointerup=e=>{
