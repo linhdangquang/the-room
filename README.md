@@ -9,7 +9,7 @@ navigation bar works independently of WebGL.
 - **View:** Drag or use the arrow keys to rotate. Zoom with the mouse wheel, a two-finger pinch, the zoom buttons, or `+` and `-`. Press `Home` or `0` to reset both the angle and zoom.
 - **Mobile page zoom:** When the browser is zoomed in, pinching and panning control the page. Room gestures resume at 100% browser zoom.
 - **Desk:** Select the monitor to open GitHub or the notebook to open the About dialog. Tap the cat to wake it up.
-- **Discovery:** Hover or focus an object to reveal its label. On touch devices, a brief preview runs once per session and stops on interaction. Reduced motion skips the preview.
+- **Discovery:** Hover or focus an object to reveal its label. Select **Explore** to highlight all five objects and use their labels as controls. Select it again or press `Escape` to hide the labels. On touch devices, a brief preview runs once per session and stops on interaction. Reduced motion skips the preview.
 - **Sound effects:** Room actions share the radio volume and mute button. Camera sounds are rate-limited during continuous input.
 - **Lighting:** Use the lamp to switch between day and night. The lighting controls also offer an automatic mode that follows Hanoi time, with dawn from 05:00 to 07:00 and dusk from 17:00 to 19:00. The selected mode persists across language changes during the session.
 - **Weather:** The window shows Hanoi weather from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Weather updates every 15 minutes while the page is visible. If the connection drops, the room still follows Hanoi time in automatic mode.

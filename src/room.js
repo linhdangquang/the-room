@@ -412,16 +412,45 @@ async function buildRoom(canvas) {
   return {renderer,scene,camera,setLight,hands,eyes,moveCat};
 }
 
+// Keep a clear lane for each label as the camera turns.
+export function labelPositions(points,width,height) {
+  const labels=[];
+  const top=height<=520 ? 65 : width<=870 ? 126 : 94;
+  const bottom=height-(width<=760 && height>=width ? 128 : 70);
+  for (const {x,y} of points) {
+    const left=T.MathUtils.clamp(x,62,width-62);
+    const above=y-Math.min(56,Math.max(34,height*.06));
+    const candidates=[above,y+42,above-38,y+80,above-76,y+118,above-114,top,bottom];
+    let best, cost=Infinity;
+    for (const cx of [left,left-60,left+60,left-116,left+116]) {
+      if (cx<62 || cx>width-62) continue;
+      for (const cy of candidates) {
+        if (cy<top || cy>bottom) continue;
+        const overlaps=labels.some(label=>Math.abs(label.x-cx)<116 && Math.abs(label.y-cy)<35);
+        const covers=points.some(point=>Math.abs(point.x-cx)<55 && Math.abs(point.y-cy)<23);
+        const distance=Math.abs(cx-x)*(height<=520 ? .7 : 2)+Math.abs(cy-y);
+        const score=(overlaps?1000:0)+(covers?100:0)+distance+(cy>y?12:0);
+        if (score<cost) {
+          best={x:cx,y:cy};
+          cost=score;
+        }
+      }
+    }
+    labels.push(best ?? {x:left,y:above});
+  }
+  return labels;
+}
+
 export async function mountRoom(stage,effect) {
   const canvas = stage.querySelector('canvas');
   const {renderer,scene,camera,setLight,hands,eyes,moveCat} = await buildRoom(canvas);
   const locations = {
+    cat: new T.Vector3(1.89,.65,1.22),
+    github: new T.Vector3(.29,2.13,-1.78),
     radio: new T.Vector3(-2.22,1.47,.3),
     steam: new T.Vector3(1.8,1.57,-1.102),
-    github: new T.Vector3(.29,2.13,-1.78),
     notebook: new T.Vector3(-1.14,1.47,-1.18),
     lamp: new T.Vector3(1.98,2.15,-1.59),
-    cat: new T.Vector3(1.89,.65,1.22),
   };
   const ray = new T.Raycaster();
   const initial = .61;
@@ -432,6 +461,8 @@ export async function mountRoom(stage,effect) {
   const touches=new Map();
   const steam=document.querySelector('#steam');
   const motion=document.querySelector('#motion');
+  const explore=document.querySelector('#explore');
+  let exploring=false;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let running, elapsed=0, last=0, timer, moving=false;
   function render(now) {
@@ -460,12 +491,26 @@ export async function mountRoom(stage,effect) {
     camera.position.set(12*Math.sin(yaw),1.7+12*Math.tan(elevation),12*Math.cos(yaw));
     camera.lookAt(0,1.7,0);
     renderer.render(scene,camera);
+    const points=[];
     for (const [id,location] of Object.entries(locations)) {
       const p = location.clone().project(camera);
       const marker=document.getElementById(id);
       marker.hidden=Math.abs(p.x)>1 || Math.abs(p.y)>1;
       marker.style.left=`${(1+p.x)*50}%`;
       marker.style.top=`${(1-p.y)*50}%`;
+      if (exploring && !marker.hidden && marker!==steam) {
+        points.push({marker,x:(1+p.x)*stage.clientWidth/2,y:(1-p.y)*stage.clientHeight/2});
+      }
+    }
+    if (points.length) {
+      const labels=labelPositions(points,stage.clientWidth,stage.clientHeight);
+      points.forEach(({marker,x,y},i)=>{
+        const dx=labels[i].x-x, dy=labels[i].y-y;
+        marker.style.setProperty('--label-lift',`${-dy}px`);
+        marker.style.setProperty('--shift',`${dx}px`);
+        marker.style.setProperty('--line',`${Math.hypot(dx,dy)}px`);
+        marker.style.setProperty('--angle',`${Math.atan2(dx,-dy)}rad`);
+      });
     }
     steam.style.width=`${size*.033*camera.zoom}px`;
     steam.style.height=`${size*.05*camera.zoom}px`;
@@ -473,7 +518,7 @@ export async function mountRoom(stage,effect) {
   function request() {
     if (!frame && !document.hidden && !renderer.getContext().isContextLost()) frame = requestAnimationFrame(render);
   }
-  // Many objects share materials. Only swap the meshes belonging to the active object.
+  // Many objects share materials. Only swap meshes belonging to highlighted objects.
   const highlights = new Map();
   for (const object of scene.children) {
     const id=object.userData.action;
@@ -490,16 +535,27 @@ export async function mountRoom(stage,effect) {
     highlights.set(id,parts);
   }
   let active;
-  function highlight(id) {
-    if (id===active) return;
-    for (const key of [active,id]) {
-      if (!key) continue;
-      document.getElementById(key).classList.toggle('lit',key===id);
-      for (const part of highlights.get(key)) part.mesh.material=key===id ? part.lit : part.base;
+  function showLabels() {
+    for (const [key,parts] of highlights) {
+      const lit=exploring || key===active;
+      document.getElementById(key).classList.toggle('lit',lit);
+      for (const part of parts) part.mesh.material=lit ? part.lit : part.base;
     }
-    active=id;
     request();
   }
+  function highlight(id) {
+    if (exploring || id===active) return;
+    active=id;
+    showLabels();
+  }
+  explore.onclick=()=>{
+    exploring=!exploring;
+    active=undefined;
+    stage.classList.toggle('exploring',exploring);
+    explore.setAttribute('aria-pressed',String(exploring));
+    if (exploring && targetZoom>1) zoom(1);
+    showLabels();
+  };
   stage.onfocusin=e=>{
     if (e.target.matches('.spot:focus-visible')) highlight(e.target.id);
   };
@@ -699,6 +755,10 @@ export async function mountRoom(stage,effect) {
   document.addEventListener('keydown',e=>{
     if (document.querySelector('dialog[open]') || e.target.closest('#stations') || e.altKey || e.metaKey || e.ctrlKey) return;
     switch (e.key) {
+      case 'Escape':
+        if (!exploring || document.querySelector(':popover-open')) return;
+        explore.click();
+        break;
       case 'ArrowLeft': rotate(targetYaw-.1,targetElevation); break;
       case 'ArrowRight': rotate(targetYaw+.1,targetElevation); break;
       case 'ArrowUp': rotate(targetYaw,targetElevation+.06); break;

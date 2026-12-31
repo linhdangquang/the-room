@@ -89,6 +89,13 @@ const canonical = new URL(paths[lang], Astro.site);
           <span></span><small>Open-Meteo</small>
         </a>
       </div>
+      <div class="shortcuts">
+      <button id="explore" aria-pressed="false" aria-controls="stage" title={t.explore}>
+        <svg class="px" viewBox="0 0 18 14" aria-hidden="true">
+          <path fill-rule="evenodd" d="M5 1h8v2h2v2h2v4h-2v2h-2v2H5v-2H3V9H1V5h2V3h2zM5 3v2H3v4h2v2h8V9h2V5h-2V3zM7 5h4v4H7z"/>
+        </svg>
+        <span>{t.explore}</span>
+      </button>
       <div class="player" role="group" aria-label={t.radio}>
         <button id="audio" aria-label={t.start} data-start={t.start} data-stop={t.stop}>
           <svg class="px" viewBox="0 0 16 16" aria-hidden="true">
@@ -101,6 +108,7 @@ const canonical = new URL(paths[lang], Astro.site);
           <span>{t.rain}</span>
           <svg class="px" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 7h2V5h2V3h2v2h2v2h2v2H9V7H7V5H5v2H3v2H1z"/></svg>
         </button>
+      </div>
       </div>
       <div class="controls">
       <button id="motion" data-play={t.play} data-pause={t.pause} aria-label={t.pause}></button>
@@ -159,6 +167,7 @@ const canonical = new URL(paths[lang], Astro.site);
   #stage img{width:var(--size);height:var(--size)}
   #stage::before{content:"";position:absolute;top:50%;left:50%;translate:-50% 20%;width:calc(var(--size)*.78);height:calc(var(--size)*.37);background:radial-gradient(ellipse,#123d2366,transparent 69%);filter:blur(12px)}
   canvas,.ready #stage img,body:not(.ready) :is(.spot,.controls,#steam){visibility:hidden}
+  body:not(.ready) #explore{display:none}
   .ready canvas{visibility:visible}
   .ready #stage{cursor:grab}
   .ready #stage:active{cursor:grabbing}
@@ -178,13 +187,19 @@ const canonical = new URL(paths[lang], Astro.site);
   .spot::before{content:"";bottom:calc(50% + var(--lift) - 4px);border:5px solid transparent;border-top-color:#153c2d;border-bottom:0}
   .spot.lit{z-index:2}
   .spot.lit::after,.spot.lit::before{opacity:1;translate:0 0}
+  .exploring .spot{--lift:var(--label-lift,36px)}
+  .exploring .spot::after{font-size:12px;line-height:18px;bottom:calc(50% + var(--lift) - 15px);left:calc(50% + var(--shift));transform:translateX(-50%);pointer-events:auto;cursor:pointer;box-shadow:0 3px 12px #0b2c2844,0 0 0 1px #edf5e950}
+  .exploring .spot::before{width:2px;height:var(--line);bottom:50%;transform-origin:bottom;rotate:var(--angle);border:0;background:#f3fff0;box-shadow:0 0 3px #17352d88}
+  .exploring .spot:hover::after,.exploring .spot:focus-visible::after{background:var(--accent);color:var(--paper)}
   #cat svg{opacity:0;fill:#5affaa;stroke:#164c32;stroke-width:.75;width:28px;height:28px;filter:drop-shadow(0 2px 4px #15412a55)}
   #cat.happy::after,#cat.happy::before{opacity:0}
   #cat.happy svg{opacity:1;translate:0 -46px;animation:float .95s ease-out}
   @keyframes float{from{scale:.2;translate:0 -15px}40%{scale:1.18}to{scale:1}}
   footer{bottom:3svh;font-size:13px;color:var(--muted)}
-  .player,.controls{display:flex;align-items:center;border-radius:28px;background:color-mix(in srgb,var(--paper) 90%,var(--accent));box-shadow:inset 0 0 0 1px #72937822}
-  .player{position:absolute;left:50%;translate:-50% 0;white-space:nowrap;color:var(--ink)}
+  .shortcuts{display:flex;align-items:center;position:absolute;left:50%;translate:-50% 0;gap:10px;white-space:nowrap;color:var(--ink)}
+  #explore,.player,.controls{display:flex;align-items:center;border-radius:28px;background:color-mix(in srgb,var(--paper) 90%,var(--accent));box-shadow:inset 0 0 0 1px #72937822}
+  #explore{padding:0 16px;gap:8px;justify-content:center;transition:color .2s,background .2s,scale .2s}
+  #explore[aria-pressed=true]{color:var(--paper);background:var(--accent)}
   .controls button,#audio{width:44px;justify-content:center;border-radius:50%;transition:background .18s,color .18s,scale .18s}
   .controls button:hover,#audio:hover{background:#6a987326}
   .controls button:disabled{opacity:.36;cursor:default}
@@ -240,13 +255,13 @@ const canonical = new URL(paths[lang], Astro.site);
     footer{bottom:1svh}
     dialog{padding:26px 21px}
   }
-  @media(max-width:700px) and (orientation:portrait){
-    .player{bottom:calc(100% + 12px)}
+  @media(max-width:760px) and (orientation:portrait){
+    .shortcuts{bottom:calc(100% + 12px)}
     #stations{bottom:calc(1svh + 114px)}
     footer::before{top:-98px}
     #stage{--size:min(110vw,78svh)}
   }
-  @media(max-width:760px){
+  @media(max-width:920px){
     .clock{gap:5px;flex-wrap:wrap;align-content:center;max-width:125px}
     #weather:not([hidden]){width:100%;display:flex;gap:6px;font-size:11px;padding:0;border:0;white-space:nowrap}
     #weather span{font-size:0}
@@ -266,7 +281,10 @@ const canonical = new URL(paths[lang], Astro.site);
     footer{bottom:2px}
     #stage{--size:82svh}
   }
-  @media(max-width:700px) and (orientation:landscape){
+  @media(max-width:800px) and (orientation:landscape){
+    #explore{width:44px;padding:0}
+    #explore span{position:absolute;clip-path:inset(50%)}
+    .shortcuts{gap:4px}
     .language svg{display:none}
     .controls button{width:36px}
     #tune{padding:0 9px}
@@ -282,6 +300,9 @@ const canonical = new URL(paths[lang], Astro.site);
     .controls button{width:32px}
   }
   @media(max-width:360px){
+    #explore{padding:0 10px;gap:5px}
+    #tune{padding:0 10px}
+    .shortcuts{gap:6px}
     body{--edge:14px}
     h1{font-size:18px}
     nav{font-size:13px;gap:12px}
