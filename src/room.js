@@ -969,9 +969,12 @@ export async function mountRoom(stage,effect) {
     handAngles(time).forEach((angle,i)=>{hands[i].rotation.z=-angle;});
     request();
   }
+  const touchDevice=matchMedia('(pointer: coarse)');
   function zoom(value, x=0, y=0, dx=0, dy=0) {
     const next=T.MathUtils.clamp(value,.8,2.2);
-    if (next!==targetZoom) effect(next>targetZoom ? 'in' : 'out');
+    if (next!==targetZoom && !touchDevice.matches && !touches.size) {
+      effect(next>targetZoom ? 'in' : 'out');
+    }
     const delta=1/targetZoom-1/next;
     const limit=Math.max(0,5-5/next);
     offset.x=T.MathUtils.clamp(offset.x+x*delta-10*dx/(size*targetZoom),-limit,limit);
