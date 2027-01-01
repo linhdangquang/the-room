@@ -1,8 +1,22 @@
 # dqlinh.dev · The Room
 
+**Live: [dqlinh.dev](https://dqlinh.dev)** · [Tiếng Việt](https://dqlinh.dev/vi/)
+
 An Astro portfolio featuring an interactive 3D workspace. If WebGL is unavailable
 or the scene fails to load, the page shows a static image of the room. The
 wordmark opens the About dialog and its profile links even without WebGL.
+
+<p align="center">
+  <a href="https://dqlinh.dev">
+    <img src="public/share.jpg" alt="The Room — an interactive isometric workspace" width="720">
+  </a>
+</p>
+
+The desk lamp switches the room between day and night:
+
+| Day | Night |
+| --- | --- |
+| ![The room in daylight](public/room.webp) | ![The room at night](public/night.webp) |
 
 ## Room controls
 
