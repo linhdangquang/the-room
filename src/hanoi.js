@@ -17,8 +17,8 @@ export function autoStation(time, conditions) {
   if (conditions?.sky === 'rain' || conditions?.sky === 'storm') return 'rain';
   const period = skyAt(time, 'auto', conditions);
   if (period === 'night') return 'ambient';
-  if (minutes(time) < 10*60) return 'birds';
-  return period === 'twilight' ? 'lofi' : 'cafe';
+  if (minutes(time) < 10*60) return 'acoustic';
+  return period === 'twilight' ? 'synthwave' : 'lofi';
 }
 
 export function weatherDetails({current,daily} = {}) {

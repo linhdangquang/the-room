@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { autoStation, skyAt, weatherAt, weatherDetails } from '../src/hanoi.js';
 
 test('auto radio follows Hanoi time and prioritizes wet weather', () => {
-  assert.equal(autoStation('07:15'),'birds');
-  assert.equal(autoStation('10:00'),'cafe');
-  assert.equal(autoStation('16:45',{sunset:'17:25'}),'lofi');
+  assert.equal(autoStation('07:15'),'acoustic');
+  assert.equal(autoStation('10:00'),'lofi');
+  assert.equal(autoStation('16:45',{sunset:'17:25'}),'synthwave');
   assert.equal(autoStation('22:00'),'ambient');
   assert.equal(autoStation('22:00',{sky:'storm'}),'rain');
   assert.equal(autoStation('08:00',{sky:'rain'}),'rain');

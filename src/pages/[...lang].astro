@@ -8,7 +8,7 @@ const lang = Astro.params.lang === 'vi' ? 'vi' : 'en';
 const other = lang === 'vi' ? 'en' : 'vi';
 const paths = { en: '/', vi: '/vi/' };
 const t = copy[lang];
-const stations = ['rain','birds','cafe','lofi','ambient','synthwave','acoustic'] as const;
+const stations = ['rain','lofi','ambient','synthwave','acoustic'] as const;
 const canonical = new URL(paths[lang], Astro.site);
 ---
 <!doctype html>

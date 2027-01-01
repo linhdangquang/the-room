@@ -1,28 +1,43 @@
-// Original generative tracks, synthesized live like ambience(). No audio downloads.
+// Original generative tracks, synthesized live. No audio downloads.
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const jitter = () => (Math.random() - .5) * .016;
 
 // Each track loops a chord progression; bar() composes one bar at absolute time t.
 export const tracks = {
   lofi: {
     length: 4 * 60 / 74,
+    // ii–V–I–vi in C: Dm9, G13, Cmaj9, Am9.
     chords: [[50,53,57,60,64],[43,50,53,59,64],[48,52,55,59,62],[45,48,52,55,59]],
     bar(k, t, i, chord) {
       const b = this.length / 4;
-      for (const beat of [0, 2.5])
-        chord.forEach((m, j) => k.note(t + beat * b + j * .02, m, b * 2.1, .045, 'triangle', 1500, .025));
-      k.note(t, chord[0] - 12, b * 1.6, .12, 'sine', 0, .02);
-      k.note(t + 2.5 * b, chord[0] - 12, b * .8, .09, 'sine', 0, .02);
+      const swing = e => e % 2 ? b * .11 : 0;
+      // Rolled Rhodes-style comp with tape wow on the top voice.
+      for (const beat of [0, 2.5]) {
+        chord.forEach((m, j) => {
+          const detune = j === chord.length - 1 ? (Math.random() - .5) * .12 : 0;
+          k.note(t + beat * b + j * .024 + jitter(), m + detune, b * 2.1, .038 + Math.random() * .012, 'triangle', 1400, .03);
+        });
+      }
+      // Walking bass: root, fifth, chromatic approach to the next bar.
+      k.note(t, chord[0] - 12, b * 1.6, .13, 'sine', 0, .02);
+      k.note(t + 2.5 * b, chord[2] - 12, b * .8, .1, 'sine', 0, .02);
+      k.note(t + 3.5 * b, chord[0] - 12 + pick([-2, 2]), b * .45, .07, 'sine', 0, .02);
       k.kick(t, .16); k.kick(t + 2.5 * b, .12);
-      k.hit(t + b, .07, 1900, .16); k.hit(t + 3 * b, .07, 1900, .16);
+      k.hit(t + b, .06, 1800, .18); k.hit(t + 3 * b, .06, 1800, .18);
+      if (Math.random() < .5) k.hit(t + 1.75 * b, .02, 1600, .09);
       for (let e = 0; e < 8; e++) {
         if (e === 6 && Math.random() < .4) continue;
-        // Swung offbeat 8ths on the hats.
-        k.hit(t + e * b / 2 + (e % 2 ? b * .08 : 0), .014 + Math.random() * .014, 7000, .04, 'highpass');
+        k.hit(t + e * b / 2 + swing(e), (e % 2 ? .012 : .02) + Math.random() * .01, 7000, .04, 'highpass');
       }
       if (Math.random() < .3) k.hit(t + Math.random() * this.length, .03, 3000, .01);
-      if (Math.random() < .55)
-        k.note(t + pick([1, 1.5, 2, 3.5]) * b, pick(chord) + 12, b * pick([.75, 1.5]), .05, 'sine', 2600, .015);
+      // Sparse melody from chord tones, sometimes with a grace note.
+      if (Math.random() < .6) {
+        const at = pick([1, 1.5, 2, 3, 3.5]) * b;
+        const m = pick(chord) + 12;
+        if (Math.random() < .3) k.note(t + at - .09, m - 1, .09, .03, 'sine', 2400, .01);
+        k.note(t + at + jitter(), m, b * pick([.75, 1.5]), .045, 'sine', 2600, .02);
+      }
     },
   },
   ambient: {
@@ -30,11 +45,18 @@ export const tracks = {
     chords: [[48,52,55,59,62],[45,48,52,55,59],[41,45,48,52,57],[43,47,50,55,57]],
     bar(k, t, i, chord) {
       // Pads overlap into the next bar for a seamless crossfade.
-      chord.forEach((m, j) => k.note(t + j * .35, m, this.length + 2.5, .032, 'triangle', 950, 2.4));
+      chord.forEach((m, j) => k.note(t + j * .4, m, this.length + 3, .03, 'triangle', 900, 2.6));
       k.note(t, chord[0] - 12, this.length + 2, .05, 'sine', 0, 2);
-      const count = 2 + Math.floor(Math.random() * 3);
-      for (let j = 0; j < count; j++)
-        k.note(t + .5 + Math.random() * (this.length - 1), pick(chord) + pick([12, 24]), 3 + Math.random() * 2, .05, 'sine', 3200, .006);
+      k.note(t, chord[2] - 12, this.length + 2, .024, 'sine', 0, 2.4);
+      // High shimmer through the echo, plus slow bells.
+      k.note(t + 1, chord[2] + 12, this.length + 1, .012, 'sine', 3000, 3, k.echo);
+      const count = 2 + Math.floor(Math.random() * 2);
+      for (let j = 0; j < count; j++) {
+        const at = .5 + Math.random() * (this.length - 1.5);
+        const m = pick(chord) + pick([12, 24]);
+        k.note(t + at, m, 3 + Math.random() * 2, .045, 'sine', 3400, .006, k.echo);
+        if (Math.random() < .35) k.note(t + at + .6, m + 7, 2.5, .02, 'sine', 3000, .01, k.echo);
+      }
     },
   },
   synthwave: {
@@ -42,12 +64,24 @@ export const tracks = {
     chords: [[45,48,52],[41,45,48],[48,52,55],[43,47,50]],
     bar(k, t, i, chord) {
       const b = this.length / 4, root = chord[0];
-      for (let e = 0; e < 8; e++) k.note(t + e * b / 2, root + (e % 2 ? 12 : 0), b * .42, .085, 'sawtooth', 650, .006);
-      for (let s = 0; s < 16; s++) k.note(t + s * b / 4, chord[s % 3] + 12, b * .2, .03, 'square', 2600, .004, k.echo);
-      chord.forEach(m => k.note(t, m + 12, this.length, .018, 'sawtooth', 1300, .5));
+      for (let e = 0; e < 8; e++)
+        k.note(t + e * b / 2, root + (e % 2 ? 12 : 0), b * .42, e % 4 ? .08 : .1, 'sawtooth', 620, .006);
+      // Up-down arp with an octave lift in the second half of the bar.
+      for (let s = 0; s < 16; s++)
+        k.note(t + s * b / 4, chord[[0,1,2,1][s % 4]] + 12 + (s % 8 >= 4 ? 12 : 0), b * .2, .028, 'square', 2600, .004, k.echo);
+      // Detuned saw pad, two voices per note.
+      chord.forEach(m => {
+        k.note(t, m + 12 - .07, this.length, .013, 'sawtooth', 1200, .4);
+        k.note(t, m + 12 + .07, this.length, .013, 'sawtooth', 1200, .4);
+      });
       for (let beat = 0; beat < 4; beat++) k.kick(t + beat * b, .17);
-      k.hit(t + b, .08, 1800, .18); k.hit(t + 3 * b, .08, 1800, .18);
-      for (let e = 0; e < 8; e++) k.hit(t + e * b / 2, .02, 8000, .035, 'highpass');
+      k.hit(t + b, .075, 1400, .22); k.hit(t + 3 * b, .075, 1400, .22);
+      for (let e = 0; e < 8; e++)
+        k.hit(t + e * b / 2, e % 2 ? .04 : .018, 8000, e % 2 ? .07 : .03, 'highpass');
+      if (i % 2) {
+        for (const at of [0, 2.5])
+          k.note(t + at * b, pick(chord) + 24, b * 1.2, .038, 'sawtooth', 3000, .02, k.echo);
+      }
     },
   },
   acoustic: {
@@ -56,10 +90,16 @@ export const tracks = {
     bar(k, t, i, chord) {
       const b = this.length / 4;
       [0,1,2,3,2,3,1,2].forEach((p, e) =>
-        k.note(t + e * b / 2 + Math.random() * .012, chord[p], b * 1.3, .075, 'triangle', 2300, .004));
+        k.note(t + e * b / 2 + Math.random() * .014, chord[p], b * 1.3, .065 + Math.random() * .02, 'triangle', 2300, .004));
+      // Alternating bass: root then fifth.
       k.note(t, chord[0] - 12, b * 1.8, .1, 'triangle', 400, .006);
-      if (Math.random() < .4)
-        k.note(t + pick([2, 2.5, 3]) * b, pick(chord) + 12, b * 1.6, .05, 'triangle', 2600, .005);
+      k.note(t + 2 * b, chord[2] - 12, b * 1.6, .08, 'triangle', 400, .006);
+      if (Math.random() < .6) {
+        const at = pick([1, 2, 2.5, 3.5]) * b;
+        const m = pick(chord) + 12;
+        if (Math.random() < .25) k.note(t + at - .08, m - 1, .08, .03, 'triangle', 2400, .004);
+        k.note(t + at + jitter(), m, b * 1.5, .05, 'triangle', 2600, .005, k.echo);
+      }
     },
   },
 };
@@ -124,16 +164,23 @@ export function music(ctx, station, output) {
   }
   const kit = { note, hit, kick };
   let bed;
-  if (station === 'synthwave') {
-    // Feedback delay gives the arpeggio its retro echo.
+  if (station !== 'lofi') {
+    // Feedback delay: bright and short for synthwave, dark and long elsewhere.
     kit.echo = ctx.createGain();
     kit.echo.connect(mix);
     const delay = ctx.createDelay(1);
-    delay.delayTime.value = .29;
+    delay.delayTime.value = station === 'synthwave' ? .29 : .42;
     const feedback = ctx.createGain();
     feedback.gain.value = .3;
     kit.echo.connect(delay);
-    delay.connect(feedback).connect(delay);
+    if (station === 'synthwave') delay.connect(feedback);
+    else {
+      const damp = ctx.createBiquadFilter();
+      damp.type = 'lowpass';
+      damp.frequency.value = 2400;
+      delay.connect(damp).connect(feedback);
+    }
+    feedback.connect(delay);
     delay.connect(mix);
   }
   if (station === 'lofi') {

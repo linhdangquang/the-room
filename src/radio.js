@@ -1,8 +1,8 @@
 import { renderEffect } from './effects.js';
 import { music, tracks } from './music.js';
 
-// A filtered noise bed with short, randomly timed sounds. No audio downloads.
-function ambience(ctx, station, output) {
+// A filtered noise bed with randomly timed droplets. No audio downloads.
+function rain(ctx, output) {
   const mix = ctx.createGain();
   mix.connect(output);
   mix.gain.setValueAtTime(0,ctx.currentTime);
@@ -21,63 +21,31 @@ function ambience(ctx, station, output) {
     const gain=ctx.createGain();
     gain.gain.value=volume;
     bed.connect(filter).connect(gain).connect(mix);
-    return gain.gain;
   }
-  layer(250,.65,station==='birds' ? .25 : .52);
-  if (station==='rain') layer(4200,.55,.15);
-  const voices = station==='cafe' ? [340,490,730,1050,1540].map(f=>layer(f,6,.25)) : [];
+  layer(250,.65,.52);
+  layer(4200,.55,.15);
   bed.start();
 
-  function sound(start,end,delay,length,level,kind='sine',destination=mix) {
+  function sound(start,end,delay,length,level) {
     const t=ctx.currentTime+delay;
     const tone=ctx.createOscillator();
-    tone.type=kind;
     const envelope=ctx.createGain();
     tone.frequency.setValueAtTime(start,t);
     tone.frequency.exponentialRampToValueAtTime(end,t+length);
     envelope.gain.setValueAtTime(0,t);
     envelope.gain.linearRampToValueAtTime(level,t+Math.min(.012,length/6));
     envelope.gain.exponentialRampToValueAtTime(.0001,t+length);
-    tone.connect(envelope).connect(destination);
-    if (destination!==mix) tone.onended=()=>destination.disconnect();
+    tone.connect(envelope).connect(mix);
     tone.start(t);
     tone.stop(t+length);
   }
   let timer;
   function scatter() {
-    let delay=1;
-    if (station==='rain') {
-      for(let i=0;i<42;i++) {
-        const f=380+Math.random()*2100;
-        sound(f,f*1.45,Math.random(),.018+Math.random()*.05,.016+Math.random()*.04);
-      }
-    } else if (station==='birds') {
-      const f=1800+Math.random()*2000;
-      const count=2+Math.floor(Math.random()*4);
-      for (let i=0;i<count;i++) {
-        sound(f*(.85+Math.random()*.22),f*(1.15+Math.random()*.42),i*.18,.18,.037);
-      }
-      delay=1.6+Math.random()*4;
-    } else {
-      for (const gain of voices) gain.setTargetAtTime(.08+Math.random()*.55,ctx.currentTime,.09);
-      // Short overlapping vowel-like sounds give the café a distant crowd.
-      for (let i=0;i<5;i++) {
-        const pitch=95+i*24+Math.random()*16;
-        const vowel=ctx.createBiquadFilter();
-        vowel.type='bandpass';
-        vowel.frequency.value=330+Math.random()*530;
-        vowel.Q.value=3;
-        vowel.connect(mix);
-        sound(pitch,pitch*(.82+Math.random()*.33),Math.random()*.27,.28+Math.random()*.3,.063,'sawtooth',vowel);
-      }
-      if (Math.random()<.075) {
-        const f=900+Math.random()*600;
-        for (const ratio of [1,1.67,2.39]) sound(f*ratio,f*ratio,0,.43,.053/ratio);
-        sound(680,580,.12,.12,.05);
-      }
-      delay=.14+Math.random()*.25;
+    for(let i=0;i<42;i++) {
+      const f=380+Math.random()*2100;
+      sound(f,f*1.45,Math.random(),.018+Math.random()*.05,.016+Math.random()*.04);
     }
-    timer=setTimeout(scatter,delay*1000);
+    timer=setTimeout(scatter,1000);
   }
   scatter();
   return () => {
@@ -121,7 +89,7 @@ export function setupRadio(automatic) {
     if (playing!==next) {
       fade?.();
       output?.gain.setTargetAtTime(active ? volume.valueAsNumber/100 : 0,ctx.currentTime,.015);
-      fade=active ? (tracks[channel] ? music(ctx,channel,output) : ambience(ctx,channel,output)) : null;
+      fade=active ? (tracks[channel] ? music(ctx,channel,output) : rain(ctx,output)) : null;
       playing=next;
     }
     for (const button of options) {
