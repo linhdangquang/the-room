@@ -2,7 +2,7 @@
 
 An Astro portfolio featuring an interactive 3D workspace. If WebGL is unavailable
 or the scene fails to load, the page shows a static image of the room. The
-navigation bar works independently of WebGL.
+wordmark opens the About dialog and its profile links even without WebGL.
 
 ## Room controls
 

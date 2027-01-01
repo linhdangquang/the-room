@@ -17,7 +17,7 @@ OWN-WORLD: Oak, sage, jade enamel, dotted paper and a ginger cat.
 
 STORY: Rotate the room, visit GitHub, open the notebook, toggle the lamp and pet the cat.
 
-FIRST VIEWPORT: The room sits between navigation and the Hanoi clock.
-Use the header links as independent routes into the portfolio content.
+FIRST VIEWPORT: The room sits between the wordmark and the Hanoi clock.
+The wordmark opens the About dialog independently of the 3D scene.
 
 FORM: User-selected interactive 3D room.
