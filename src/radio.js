@@ -89,7 +89,7 @@ function ambience(ctx, station, output) {
   };
 }
 
-export function setupRadio() {
+export function setupRadio(automatic) {
   const panel=document.querySelector('#stations');
   const volume=panel.querySelector('input');
   const options=panel.querySelectorAll('[data-station]');
@@ -99,7 +99,7 @@ export function setupRadio() {
   const clips=new Map();
   let lastEffect=-1;
   let ctx, output, fade, playing;
-  let station='rain', enabled=true;
+  let station='auto', enabled=true;
   try {
     const prefs=JSON.parse(localStorage.getItem('room-radio'));
     if (prefs && [...options].some(b=>b.dataset.station===prefs.station)) {
@@ -116,18 +116,21 @@ export function setupRadio() {
   }
   function sync() {
     const active=enabled && !document.hidden && ctx?.state==='running' && volume.valueAsNumber>0;
-    const next=active ? station : null;
+    const channel=station==='auto' ? automatic : station;
+    const next=active ? channel : null;
     if (playing!==next) {
       fade?.();
       output?.gain.setTargetAtTime(active ? volume.valueAsNumber/100 : 0,ctx.currentTime,.015);
-      fade=active ? (tracks[station] ? music(ctx,station,output) : ambience(ctx,station,output)) : null;
+      fade=active ? (tracks[channel] ? music(ctx,channel,output) : ambience(ctx,channel,output)) : null;
       playing=next;
     }
     for (const button of options) {
       const selected=button.dataset.station===station;
       button.setAttribute('aria-pressed',String(selected));
-      if (selected) tune.querySelector('span').textContent=button.textContent;
+      if (button.dataset.station===channel) document.querySelector('#station-name').textContent=button.textContent;
+      if (button.dataset.station===automatic) document.querySelector('#auto-name').textContent=button.textContent;
     }
+    tune.querySelector('small').hidden=station!=='auto';
     toggle.title=active ? toggle.dataset.stop : toggle.dataset.start;
     toggle.setAttribute('aria-label',toggle.title);
     toggle.classList.toggle('playing',active);
@@ -206,6 +209,11 @@ export function setupRadio() {
   start();
   return {
     effect, play,
+    updateAuto(channel) {
+      if (channel===automatic) return;
+      automatic=channel;
+      sync();
+    },
     stop: () => { enabled=false; save(); sync(); },
     current: () => station,
     stations: [...options].map(b=>b.dataset.station),

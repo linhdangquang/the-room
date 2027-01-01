@@ -56,6 +56,7 @@ const canonical = new URL(paths[lang], Astro.site);
       </div>
     </header>
     <div id="stations" popover aria-label={t.radio} role="group">
+      <button data-station="auto" aria-pressed="true"><span>{t.radioAuto}<small>{t.radioHint}</small></span></button>
       {stations.map(id =>
         <button data-station={id} aria-pressed="false">{t[id]}</button>
       )}
@@ -104,7 +105,7 @@ const canonical = new URL(paths[lang], Astro.site);
           </svg>
         </button>
         <button id="tune" popovertarget="stations" title={t.radio}>
-          <span>{t.rain}</span>
+          <span><small>{t.radioAuto}</small><span id="station-name"></span></span>
           <svg class="px" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 7h2V5h2V3h2v2h2v2h2v2H9V7H7V5H5v2H3v2H1z"/></svg>
         </button>
       </div>
@@ -158,6 +159,7 @@ const canonical = new URL(paths[lang], Astro.site);
       </section>
       <section data-pane="music" hidden>
         <div class="channels">
+          <button data-channel="auto" title={t.radioHint}>{t.radioAuto} · <span id="auto-name"></span></button>
           {stations.map(id=><button data-channel={id}>{t[id]}</button>)}
           <button id="silence">{t.stop}</button>
         </div>
@@ -193,7 +195,15 @@ const canonical = new URL(paths[lang], Astro.site);
   @font-face{font-family:'Be Vietnam Pro';src:url(/fonts/BeVietnamPro-Bold.woff2) format('woff2');font-weight:700;font-display:swap}
   *{box-sizing:border-box}
   body{--paper:#edf5e9;--ink:#17352d;--muted:#486457;--accent:#087149;--edge:clamp(20px,4vw,86px);margin:0;color:var(--ink);background:var(--paper);font:500 15px/1.55 'Be Vietnam Pro',Arial,sans-serif;transition:background .4s,color .4s}
-  body.night{--paper:#0c211f;--ink:#f0f7e8;--muted:#b6d3c4;--accent:#76e9b3}
+  body{--horizon:#b5e3c5;--dots:#50886630}
+  body[data-weather=cloudy]{--paper:#e1ede6;--horizon:#aacec9}
+  body[data-weather=fog],body[data-weather=snow]{--paper:#edf3f3;--horizon:#c0d1dc}
+  body[data-weather=rain],body[data-weather=storm]{--paper:#d7e8eb;--horizon:#8db9c5;--muted:#324f51}
+  body[data-sky=twilight]{--paper:#f8e9dc;--horizon:#f6b589;--dots:#a1664136;--muted:#594936;--accent:#126345}
+  body[data-sky=twilight]:is([data-weather=rain],[data-weather=storm]){--paper:#ebded7;--horizon:#aaaebe}
+  body.night{--paper:#0c211f;--horizon:#195846;--ink:#f0f7e8;--muted:#b6d3c4;--accent:#76e9b3;--dots:#94e5c123;color-scheme:dark}
+  body.night:is([data-weather=cloudy],[data-weather=fog],[data-weather=snow]){--paper:#12272b;--horizon:#315461}
+  body.night:is([data-weather=rain],[data-weather=storm]){--paper:#0c1c2a;--horizon:#23546a}
   a,button{color:inherit;text-decoration:none;cursor:pointer;transition:color .2s,scale .2s}
   a:hover,button:hover{color:var(--accent)}
   a:active,button:active{scale:.96}
@@ -216,7 +226,8 @@ const canonical = new URL(paths[lang], Astro.site);
   #light button{justify-content:center;width:40px}
   #light svg{width:35px;height:35px;padding:9px;border-radius:50%;transition:background .2s,color .2s,box-shadow .2s}
   #light button[aria-pressed=true] svg{color:#076b43;background:#f8fff3;box-shadow:0 2px 5px #0e381f26}
-  main{display:grid;place-items:center;height:100svh;overflow:hidden;background:radial-gradient(#50886630 .8px,transparent 1px) center/22px 22px;user-select:none}
+  main{display:grid;place-items:center;height:100svh;overflow:hidden;background:radial-gradient(var(--dots) .8px,transparent 1px) center/22px 22px;user-select:none;isolation:isolate}
+  main::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--horizon);mask-image:radial-gradient(ellipse 65% 70% at 50% 57%,#000b,transparent);transition:background-color .6s;pointer-events:none}
   #stage{--size:min(97vw,102svh);width:100%;height:100%;position:relative}
   .ready #stage:not(.page-zoom){touch-action:none}
   button,a{touch-action:manipulation}
@@ -241,6 +252,7 @@ const canonical = new URL(paths[lang], Astro.site);
   .dock svg{width:19px;height:19px;color:#ffca86}
   #terminal button:is(:hover,[aria-pressed=true]){color:#fff;background:#215746}
   .channels{display:grid;grid-template-columns:repeat(2,1fr);max-width:420px;margin:0 auto 12px}
+  [data-channel=auto]{grid-column:1/-1;gap:6px}
   .channels button,.modes button,#cards button{background:#10352b;font-family:'Be Vietnam Pro',sans-serif;font-size:13px}
   .modes button{padding:0 14px}
   #countdown{display:block;color:#ffdb9e;font-size:clamp(62px,10vw,96px);line-height:1.8;letter-spacing:-.06em}
@@ -320,6 +332,10 @@ const canonical = new URL(paths[lang], Astro.site);
   #audio.playing{color:var(--accent)}
   #tune{padding:0 16px 0 13px;border-radius:0 24px 24px 0}
   #tune svg{width:13px;transition:rotate .2s}
+  #tune>span{line-height:1.3;text-align:left}
+  #tune small,#stations small{display:block;font-size:10px;color:var(--muted)}
+  #tune small[hidden]{display:none}
+  #station-name{display:block;width:max-content;max-width:118px;white-space:normal}
   body:has(#stations:popover-open) #tune svg{rotate:180deg}
   #in,#out{font-size:23px}
   #reset{font-size:0;gap:0}
@@ -344,7 +360,9 @@ const canonical = new URL(paths[lang], Astro.site);
   @keyframes rise{0%,100%{opacity:0}40%{opacity:.68}to{transform:translate(4px,-12px)}}
   body:has(#motion.paused) #steam{display:none}
   #stations{border:1px solid #72937855;border-radius:18px;background:var(--paper);color:var(--ink);padding:12px;width:min(270px,90vw);inset:auto auto calc(3svh + 56px) 50%;translate:-50% 0;margin:0;box-shadow:0 12px 48px #07291544}
-  #stations button{width:100%;padding:0 12px;border-radius:10px}
+  #stations button{width:100%;padding:0 12px;border-radius:10px;text-align:left}
+  #stations [data-station=auto]{min-height:54px}
+  #stations{max-height:calc(100svh - 136px);overflow-y:auto}
   #stations button[aria-pressed=true]{background:#6a987331;color:var(--accent)}
   #stations button[aria-pressed=true]::after{content:'';width:8px;height:8px;background:currentColor;border-radius:50%;margin-left:auto}
   #stations label{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 12px;font-size:13px}
@@ -408,12 +426,13 @@ const canonical = new URL(paths[lang], Astro.site);
     footer{font-size:12px}
   }
   @media(max-width:510px) and (orientation:landscape){
-    #tune span{display:none}
+    #tune>span{display:none}
     #tune{min-width:38px;justify-content:center}
     #weather:not([hidden]){display:none}
     .controls button{width:32px}
   }
   @media(max-width:360px){
+    #station-name{max-width:88px;font-size:12px}
     #explore{padding:0 10px;gap:5px}
     #tune{padding:0 10px}
     .shortcuts{gap:6px}

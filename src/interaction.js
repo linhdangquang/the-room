@@ -1,4 +1,4 @@
-import { skyAt, weatherDetails } from './hanoi.js';
+import { autoStation, skyAt, weatherDetails } from './hanoi.js';
 import { setupRadio } from './radio.js';
 import { mountTerminal } from './terminal.js';
 import { setupDesk } from './desk.js';
@@ -19,6 +19,7 @@ try {
 const formatter = new Intl.DateTimeFormat(document.documentElement.lang, {
   timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
+const radio=setupRadio(autoStation(formatter.format(new Date())));
 function updateTime() {
   const time = formatter.format(new Date());
   if (clock.textContent !== time) {
@@ -50,12 +51,17 @@ function updateLight() {
   const sky = skyAt(clock.textContent, mode, conditions);
   const night = sky === 'night';
   document.body.classList.toggle('night',night);
+  document.body.dataset.sky=sky;
+  document.body.dataset.weather=conditions?.sky ?? 'clear';
+  document.querySelector('meta[name="theme-color"]').content=
+    getComputedStyle(document.body).getPropertyValue('--paper').trim();
   for (const button of modes) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
   lamp.setAttribute('aria-label',sky === 'day' ? lamp.dataset.on : lamp.dataset.off);
   const img = stage.querySelector('img');
   const src = night ? '/night.webp' : '/room.webp';
   if (img.getAttribute('src') !== src) img.src = src;
   redraw?.(sky, conditions?.sky);
+  radio.updateAuto(autoStation(clock.textContent,conditions));
 }
 function chooseMode(value) {
   mode = value;
@@ -121,7 +127,6 @@ updateTime();
 updateWeather();
 setInterval(updateTime, 10000);
 setInterval(updateWeather, refreshInterval);
-const radio=setupRadio();
 const effect=radio.effect;
 document.addEventListener('click',event=>{
   const control=event.target.closest('a,button');

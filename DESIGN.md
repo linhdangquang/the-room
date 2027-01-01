@@ -10,6 +10,8 @@ colors:
 
 Centre a cutaway room between a compact header and the Hanoi clock. Warm oak,
 sage walls and a sleeping ginger cat echo the pixel cat in the wordmark.
+The dotted backdrop follows the room lighting and weather, moving from sage to
+peach at twilight and deep green at night. Rain cools the backdrop to blue.
 Interactive objects brighten on hover or keyboard focus. Touch devices briefly
 preview one label at a time on the first visit. The header contains the wordmark,
 language switch and lighting controls. The wordmark opens the About dialog.

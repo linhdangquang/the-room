@@ -13,6 +13,14 @@ export function skyAt(time, mode, daylight) {
   return 'day';
 }
 
+export function autoStation(time, conditions) {
+  if (conditions?.sky === 'rain' || conditions?.sky === 'storm') return 'rain';
+  const period = skyAt(time, 'auto', conditions);
+  if (period === 'night') return 'ambient';
+  if (minutes(time) < 10*60) return 'birds';
+  return period === 'twilight' ? 'lofi' : 'cafe';
+}
+
 export function weatherDetails({current,daily} = {}) {
   const observation=weatherAt(current);
   if (!observation) return null;
