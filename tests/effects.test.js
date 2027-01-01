@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { renderEffect } from '../src/effects.js';
 
 test('room actions produce short, audible effects with headroom and quiet edges', () => {
-  for (const name of ['tap','switch','paper','turn','in','out','reset','tune','cat','sit','purr']) {
+  for (const name of ['tap','switch','paper','in','out','reset','tune','cat','sit','purr']) {
     const samples=renderEffect(name,48000);
     assert.ok(samples.length<48000, name);
     assert.ok(samples.some(x=>Math.abs(x)>.01), name);

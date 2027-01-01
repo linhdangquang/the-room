@@ -29,7 +29,7 @@ The desk lamp switches the room between day and night:
 - **Pairs:** Match six pairs of symbols in twelve cards. Reset shuffles the deck.
 - **Clock:** Select the wall clock or the time in the footer to compare Hanoi time and date with your device's local time. The wall clock updates once per minute when motion is paused.
 - **Discovery:** Hover or focus an object to reveal its label. Select **Explore** to highlight all nine objects and use their labels as controls. Select it again or press `Escape` to hide the labels. On touch devices, a brief preview runs once per session and stops on interaction. Reduced motion skips the preview.
-- **Sound effects:** Room actions share the radio volume and mute button. Camera sounds are rate-limited during continuous input.
+- **Sound effects:** Rotation is silent. Zoom sounds are rate-limited. Room actions share the radio volume and mute button.
 - **Lighting:** Use the lamp to switch between day and night. Automatic mode uses twilight lighting within an hour of Hanoi sunrise and sunset. If those times are unavailable it uses 06:00 and 18:00. The selected mode persists across language changes during the session.
 - **Backdrop:** The paper and browser theme color follow the selected lighting and Hanoi weather. Clear daylight stays green, twilight turns peach, and wet weather adds a blue tint.
 - **Weather:** Select the window or temperature to see Hanoi conditions, humidity, wind, sunrise and sunset from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Weather updates every 15 minutes while the page is visible. If the connection drops, the room still follows Hanoi time and the window offers a retry button.

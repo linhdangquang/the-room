@@ -139,7 +139,7 @@ export function setupRadio(automatic) {
   function effect(name) {
     if (!enabled || document.hidden || !ctx || !volume.valueAsNumber) return;
     const now=ctx.currentTime;
-    const cooldown=name==='turn' ? .4 : name==='in' || name==='out' ? .15 : .035;
+    const cooldown=name==='in' || name==='out' ? .15 : .035;
     if (now-lastEffect<cooldown) return;
     lastEffect=now;
     if (!clips.has(name)) {

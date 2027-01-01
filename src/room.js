@@ -1008,11 +1008,8 @@ export async function mountRoom(stage,effect) {
     return object?.userData.action;
   }
   function rotate(x,y) {
-    const nextYaw=T.MathUtils.clamp(x,.08,1.24);
-    const nextElevation=T.MathUtils.clamp(y,.32,.84);
-    if (targetYaw!==nextYaw || targetElevation!==nextElevation) effect('turn');
-    targetYaw=nextYaw;
-    targetElevation=nextElevation;
+    targetYaw=T.MathUtils.clamp(x,.08,1.24);
+    targetElevation=T.MathUtils.clamp(y,.32,.84);
     request();
   }
   let distance=0;

@@ -3,7 +3,6 @@ const effects = {
   tap:    [.055, 820, 240, .16],
   switch: [.11, 1300, 380, .28],
   paper:  [.26, 0, 0, .24],
-  turn:   [.13, 0, 0, .12],
   in:     [.09, 310, 680, .085],
   out:    [.09, 580, 240, .085],
   reset:  [.16, 740, 175, .12],
@@ -33,7 +32,7 @@ export function renderEffect(name, rate) {
       value = (Math.sin(phase) + .4 * Math.sin(phase * 2)) * (.55 + .45 * Math.sin(2 * Math.PI * 26 * t)) * Math.sin(Math.PI * u) * .5 + noise * .06 * Math.sin(Math.PI * u);
     } else if (name === 'sit') {
       value = noise * Math.sin(Math.PI * u) * (.4 + .6 * u);
-    } else if (name === 'paper' || name === 'turn') {
+    } else if (name === 'paper') {
       const flutter = .74 + .26 * Math.sin(95 * t);
       value = (noise + .15 * hiss) * Math.sin(Math.PI * u) * flutter;
     } else {
