@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { drawDial, handAngles } from './clock.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -123,11 +124,6 @@ function monitor() {
       ctx.font = '34px monospace';
       ctx.fillText('> github / linhdangquang',180,330);
   });
-}
-
-export function handAngles(time) {
-  const [hour,minute] = time.split(':').map(Number);
-  return [-(hour%12 + minute/60)*Math.PI/6, -minute*Math.PI/30];
 }
 
 // Static pieces share one finish. Keep separate batches for indexed and plain geometry.
@@ -395,17 +391,20 @@ async function buildRoom(canvas) {
     ctx.fillText(day,150,251);
     calendar.needsUpdate=true;
   }
-  for(const [z,r,c] of [[-2.39,.461,walnut],[-2.33,.404,cream]]) cyl(2.22,3.14,z,r,.092,c).rotation.x=Math.PI/2;
-  for(let i=0;i<12;i++){
-    const a=i*Math.PI/6;
-    box(2.22+.342*Math.sin(a),3.14+.342*Math.cos(a),-2.277,.019,.049,.018,ink).rotation.z=-a;
-  }
-  const hands=[.214,.29].map((length,i)=>{
-    const pivot=group(2.22,3.14,-2.26+i*.012);
-    rod([0,0,0],[0,length,0],i ? .014 : .021,ink,pivot).castShadow=false;
+  const clock=group(2.22,3.14,-2.39,'wall-clock');
+  cyl(0,0,0,.504,.14,walnut,.504,clock).rotation.x=Math.PI/2;
+  put(new T.TorusGeometry(.465,.019,8,64),honey,0,0,.071,clock);
+  const face=new T.MeshStandardMaterial({map:paint(512,512,drawDial),emissive:0x342d1b});
+  put(new T.CircleGeometry(.451,64),face,0,0,.073,clock);
+  const hands=[.214,.319,.384].map((length,i)=>{
+    const pivot=new T.Group();
+    clock.add(pivot);
+    pivot.position.z=.098+i*.022;
+    const color=i===2 ? new T.MeshBasicMaterial({color:0xe4492f}) : ink;
+    rod([0,i===2?-.09:0,0],[0,length,0],[.021,.015,.009][i],color,pivot).castShadow=false;
     return pivot;
   });
-  ball(2.22,3.14,-2.23,.039,.039,.024,jade);
+  ball(0,0,.152,.035,.035,.02,0xdf492c,clock);
 
   const deskY=1.23;
   box(.48,1.15,-1.59,4.43,.16,1.58,honey,.05);
@@ -655,6 +654,7 @@ export async function mountRoom(stage,effect) {
     notebook: new T.Vector3(-1.14,1.47,-1.18),
     lamp: new T.Vector3(1.98,2.15,-1.59),
     window: new T.Vector3(-2.97,2.66,.52),
+    'wall-clock': new T.Vector3(2.22,3.14,-2.25),
   };
   const ray = new T.Raycaster();
   const initial = .61;
@@ -785,7 +785,7 @@ export async function mountRoom(stage,effect) {
     let seen=false;
     try { seen=sessionStorage.getItem('room-tour')==='seen'; } catch {}
     if (!seen) {
-      const tour=['github','notebook','radio','lamp','window','chair','cat'];
+      const tour=['github','notebook','radio','lamp','window','wall-clock','chair','cat'];
       const events=new AbortController();
       let timeout;
       function endTour() {
@@ -852,14 +852,15 @@ export async function mountRoom(stage,effect) {
     if(pets>=3){ effect('purr'); pets=0; }
     nap = setTimeout(()=>pet(false),1400);
   };
-  const clock = document.querySelector('time');
-  function syncClock() {
-    updateCalendar();
-    handAngles(clock.textContent).forEach((angle,i)=>{hands[i].rotation.z=angle;});
+  let lastMinute;
+  function syncClock(time) {
+    const minute=time.slice(0,5);
+    if (lastMinute===minute && (!running || pov)) return;
+    if (lastMinute!==minute) updateCalendar();
+    lastMinute=minute;
+    handAngles(time).forEach((angle,i)=>{hands[i].rotation.z=-angle;});
     request();
   }
-  new MutationObserver(syncClock).observe(clock,{childList:true});
-  syncClock();
   function zoom(value, x=0, y=0, dx=0, dy=0) {
     const next=T.MathUtils.clamp(value,.8,2.2);
     if (next!==targetZoom) effect(next>targetZoom ? 'in' : 'out');
@@ -1054,6 +1055,7 @@ export async function mountRoom(stage,effect) {
     },reduced.matches ? 0 : 180);
   }
   return {
+    syncClock,
     redraw:(period,weather)=>{setLight(period,weather);request();},
     enterPOV, exitPOV, isPOV:()=>pov,
   };

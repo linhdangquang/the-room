@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { handAngles, labelPositions, catWalk } from '../src/room.js';
+import { labelPositions, catWalk } from '../src/room.js';
+import { handAngles } from '../src/clock.js';
 
 test('the cat walk starts and ends on the bed and stays inside the room', () => {
   const start=catWalk(0), end=catWalk(1), mid=catWalk(.48);
@@ -22,7 +23,7 @@ test('the cat walk starts and ends on the bed and stays inside the room', () => 
 });
 
 test('Explore separates closely spaced labels on a landscape phone', () => {
-  const points=[{x:306,y:213},{x:318,y:126},{x:232,y:152},{x:277,y:144},{x:350,y:148},{x:213,y:120},{x:285,y:180}];
+  const points=[{x:306,y:213},{x:318,y:126},{x:232,y:152},{x:277,y:144},{x:350,y:148},{x:213,y:120},{x:285,y:180},{x:370,y:104}];
   const labels=labelPositions(points,568,320);
   for (const [i,label] of labels.entries()) {
     assert.ok(label.x>=62 && label.x<=506 && label.y>=65 && label.y<=250);
@@ -34,8 +35,11 @@ test('Explore separates closely spaced labels on a landscape phone', () => {
 
 test('wall clock advances the hour hand between hours', () => {
   const [hour, minute] = handAngles('15:30');
-  assert.equal(hour,-3.5*Math.PI/6);
-  assert.ok(Math.abs(minute+Math.PI)<1e-10);
+  assert.equal(hour,3.5*Math.PI/6);
+  assert.ok(Math.abs(minute-Math.PI)<1e-10);
+  const [h,m,s]=handAngles('15:30:15');
+  assert.ok(h>hour && m>minute);
+  assert.ok(Math.abs(s-Math.PI/2)<1e-10);
   assert.deepEqual(handAngles('00:00'),handAngles('12:00'));
 });
 

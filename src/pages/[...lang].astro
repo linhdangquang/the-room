@@ -67,6 +67,7 @@ const canonical = new URL(paths[lang], Astro.site);
       <div id="stage">
         <button class="spot" aria-label={t.radio} id="radio" popovertarget="stations"></button>
         <button class="spot" aria-label={t.forecast} id="window" aria-haspopup="dialog" aria-controls="forecast"></button>
+        <button class="spot" aria-label={t.wallClock} id="wall-clock" aria-haspopup="dialog" aria-controls="clock-view"></button>
         <button class="spot" aria-label={t.sit} id="chair" aria-haspopup="dialog" aria-controls="terminal"></button>
         <svg id="steam" viewBox="0 0 40 60" aria-hidden="true">
           <path d="M13 54C-1 37 28 30 10 10"/>
@@ -84,7 +85,8 @@ const canonical = new URL(paths[lang], Astro.site);
       </div>
     </main>
     <footer>
-      <div class="clock"><i></i>{t.city} <time></time>
+      <div class="clock">
+        <button id="clock-button" title={t.wallClock} aria-haspopup="dialog" aria-controls="clock-view"><i></i>{t.city} <time></time></button>
         <button id="weather" aria-haspopup="dialog" aria-controls="forecast" data-labels={JSON.stringify(t.weather)} hidden>
           <span></span><small>Open-Meteo</small>
         </button>
@@ -117,6 +119,17 @@ const canonical = new URL(paths[lang], Astro.site);
       <button id="reset" title={t.reset} aria-label={t.reset}><svg class="px" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 0h2v3H5zM5 9h2v3H5zM0 5h3v2H0zM9 5h3v2H9zM5 5h2v2H5z"/></svg></button>
       </div>
     </footer>
+    <dialog id="clock-view" aria-labelledby="clock-title">
+      <button class="close" aria-label={t.close}><svg class="px" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1h2v2H1zM3 3h2v2H3zM5 5h2v2H5zM7 3h2v2H7zM9 1h2v2H9zM3 7h2v2H3zM1 9h2v2H1zM7 7h2v2H7zM9 9h2v2H9z"/></svg></button>
+      <h2 id="clock-title">{t.city} <small>UTC+7</small></h2>
+      <div class="dial" aria-hidden="true">
+        <canvas width="600" height="600"></canvas>
+        <i></i><i></i><i></i>
+      </div>
+      <time id="hanoi-time"></time>
+      <div id="hanoi-date"></div>
+      <div class="local">{t.localTime}<time id="local-time"></time></div>
+    </dialog>
     <dialog id="forecast" aria-labelledby="weather-title">
       <button class="close" aria-label={t.close}><svg class="px" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1h2v2H1zM3 3h2v2H3zM5 5h2v2H5zM7 3h2v2H7zM9 1h2v2H9zM3 7h2v2H3zM1 9h2v2H1zM7 7h2v2H7zM9 9h2v2H9z"/></svg></button>
       <h2 id="weather-title">{t.city}</h2>
@@ -231,8 +244,8 @@ const canonical = new URL(paths[lang], Astro.site);
   #stage{--size:min(97vw,102svh);width:100%;height:100%;position:relative}
   .ready #stage:not(.page-zoom){touch-action:none}
   button,a{touch-action:manipulation}
-  #stage img,canvas{position:absolute;inset:0;margin:auto;width:100%;height:100%;pointer-events:none}
-  canvas{transition:opacity .18s}
+  #stage img,#stage canvas{position:absolute;inset:0;margin:auto;width:100%;height:100%;pointer-events:none}
+  #stage canvas{transition:opacity .18s}
   body.pov :is(header,footer,.spot,#steam){visibility:hidden}
   #terminal{width:min(680px,95vw);height:min(470px,88dvh);max-height:94dvh;padding:0;border:5px solid #203e36;border-radius:16px;background:#071f18;color:#b8f5cf;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow:hidden;flex-direction:column}
   #terminal[open]{display:flex}
@@ -288,9 +301,9 @@ const canonical = new URL(paths[lang], Astro.site);
   }
   #stage img{width:var(--size);height:var(--size)}
   #stage::before{content:"";position:absolute;top:50%;left:50%;translate:-50% 20%;width:calc(var(--size)*.78);height:calc(var(--size)*.37);background:radial-gradient(ellipse,#123d2366,transparent 69%);filter:blur(12px)}
-  canvas,.ready #stage img,body:not(.ready) :is(.spot,.controls,#steam){visibility:hidden}
+  #stage canvas,.ready #stage img,body:not(.ready) :is(.spot,.controls,#steam){visibility:hidden}
   body:not(.ready) #explore{display:none}
-  .ready canvas{visibility:visible}
+  .ready #stage canvas{visibility:visible}
   .ready #stage{cursor:grab}
   .ready #stage:active{cursor:grabbing}
   header::before,footer::before{
@@ -309,7 +322,9 @@ const canonical = new URL(paths[lang], Astro.site);
   .spot::before{content:"";bottom:calc(50% + var(--lift) - 4px);border:5px solid transparent;border-top-color:#153c2d;border-bottom:0}
   .spot.lit{z-index:2}
   .spot.lit::after,.spot.lit::before{opacity:1;translate:0 0}
-  .exploring .spot{--lift:var(--label-lift,36px)}
+  .exploring .spot{--lift:var(--label-lift,36px);z-index:auto;translate:none;margin:-22px}
+  .exploring .spot::after{z-index:3}
+  .exploring .spot::before{z-index:1}
   .exploring .spot::after{font-size:12px;line-height:18px;bottom:calc(50% + var(--lift) - 15px);left:calc(50% + var(--shift));transform:translateX(-50%);pointer-events:auto;cursor:pointer;box-shadow:0 3px 12px #0b2c2844,0 0 0 1px #edf5e950}
   .exploring .spot::before{width:2px;height:var(--line);bottom:50%;transform-origin:bottom;rotate:var(--angle);border:0;background:#f3fff0;box-shadow:0 0 3px #17352d88}
   .exploring .spot:hover::after,.exploring .spot:focus-visible::after{background:var(--accent);color:var(--paper)}
@@ -371,6 +386,19 @@ const canonical = new URL(paths[lang], Astro.site);
   #stations:popover-open,dialog[open]{animation:appear .2s ease-out}
   @keyframes appear{from{opacity:0;transform:translateY(8px) scale(.98)}}
   .clock i{width:8px;height:8px;background:#1ba361;border-radius:50%}
+  #clock-view{width:min(92vw,374px);text-align:center;padding:24px;overflow:auto}
+  #clock-title{font-size:20px;margin:0 0 18px}
+  #clock-title small{font-size:12px;color:var(--muted);letter-spacing:0;margin-left:5px}
+  .dial{position:relative;margin:auto;width:min(214px,52vw,36svh);aspect-ratio:1;border:7px solid #875533;border-radius:50%;box-shadow:0 5px 12px #26140833,0 0 0 2px #cf995e}
+  .dial canvas{width:100%;height:100%;display:block;background:#fff4d6;border-radius:50%}
+  .dial i{position:absolute;left:50%;bottom:50%;width:3%;height:24%;background:#153c2d;border-radius:10px;transform-origin:50% 100%;translate:-50% 0}
+  .dial i:nth-of-type(2){width:2%;height:35%}
+  .dial i:last-child{width:1%;height:52%;bottom:40%;transform-origin:50% 80.77%;background:#dc4228}
+  .dial::after{content:'';position:absolute;inset:48%;background:#dc4228;border-radius:50%}
+  #hanoi-time{display:block;margin-top:16px;font-size:34px;font-weight:700}
+  #hanoi-date,.local{font-size:14px;color:var(--muted)}
+  .local{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #72937855;margin-top:18px;padding-top:14px}
+  #local-time{color:var(--ink)}
   time{font-variant-numeric:tabular-nums}
   dialog{width:min(92vw,520px);max-height:86svh;border:0;padding:32px;border-radius:22px;background:var(--paper);color:var(--ink);box-shadow:0 20px 90px #17131235}
   dialog:not(#terminal)::backdrop{background:#19192265;backdrop-filter:blur(6px)}
@@ -398,6 +426,7 @@ const canonical = new URL(paths[lang], Astro.site);
     #stage{--size:min(110vw,78svh)}
   }
   @media(max-width:920px){
+    #clock-button{min-height:26px;gap:5px}
     .clock{gap:5px;flex-wrap:wrap;align-content:center;max-width:125px}
     #weather:not([hidden]){width:100%;min-height:20px;display:flex;gap:6px;font-size:11px;padding:0;border:0;white-space:nowrap}
     #weather span{font-size:0}

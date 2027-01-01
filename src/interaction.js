@@ -3,28 +3,47 @@ import { setupRadio } from './radio.js';
 import { mountTerminal } from './terminal.js';
 import { setupDesk } from './desk.js';
 import { copy } from './i18n.js';
+import { drawDial, handAngles } from './clock.js';
 
 const t = copy[document.documentElement.lang === 'vi' ? 'vi' : 'en'];
 
 const stage = document.querySelector('#stage');
 const modes = document.querySelectorAll('#light button');
 const lamp = document.querySelector('#lamp');
-const clock = document.querySelector('time');
+const clock = document.querySelector('#clock-button time');
+const clockView = document.querySelector('#clock-view');
+const dial = clockView.querySelector('canvas').getContext('2d');
+if (dial) drawDial(dial);
+const hands = clockView.querySelectorAll('.dial i');
+const locale = document.documentElement.lang;
+const timeZone = 'Asia/Ho_Chi_Minh';
+const dateFormat = new Intl.DateTimeFormat(locale,{timeZone,dateStyle:'full'});
+const localFormat = new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'short'});
 const weather = document.querySelector('#weather');
-let redraw, conditions, mode = 'auto';
+let room, conditions, mode = 'auto';
 try {
   const stored = sessionStorage.getItem('lighting');
   if (stored === 'day' || stored === 'night') mode = stored;
 } catch { /* Storage can be disabled. */ }
-const formatter = new Intl.DateTimeFormat(document.documentElement.lang, {
-  timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+const formatter = new Intl.DateTimeFormat(locale, {
+  timeZone, hour: '2-digit', minute: '2-digit', second:'2-digit', hourCycle: 'h23',
 });
-const radio=setupRadio(autoStation(formatter.format(new Date())));
+const radio=setupRadio(autoStation(formatter.format(new Date()).slice(0,5)));
 function updateTime() {
-  const time = formatter.format(new Date());
+  if (document.hidden) return;
+  const now=new Date();
+  const full=formatter.format(now);
+  const time=full.slice(0,5);
   if (clock.textContent !== time) {
     clock.textContent = time;
     updateLight();
+  }
+  room?.syncClock(full);
+  if (clockView.open) {
+    handAngles(full).forEach((angle,i)=>{hands[i].style.rotate=`${angle}rad`;});
+    document.querySelector('#hanoi-time').textContent=full;
+    document.querySelector('#hanoi-date').textContent=dateFormat.format(now);
+    document.querySelector('#local-time').textContent=localFormat.format(now);
   }
 }
 
@@ -40,7 +59,12 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
 const forecast=document.querySelector('#forecast');
 weather.onclick=document.querySelector('#window').onclick=()=>forecast.showModal();
 forecast.querySelector('.close').onclick=()=>forecast.close();
-for (const dialog of [about,forecast]) {
+document.querySelector('#clock-button').onclick=document.querySelector('#wall-clock').onclick=()=>{
+  clockView.showModal();
+  updateTime();
+};
+clockView.querySelector('.close').onclick=()=>clockView.close();
+for (const dialog of [about,forecast,clockView]) {
   dialog.onclick = e => {
     if (e.target !== dialog) return;
     const rect = dialog.getBoundingClientRect();
@@ -60,7 +84,7 @@ function updateLight() {
   const img = stage.querySelector('img');
   const src = night ? '/night.webp' : '/room.webp';
   if (img.getAttribute('src') !== src) img.src = src;
-  redraw?.(sky, conditions?.sky);
+  room?.redraw(sky, conditions?.sky);
   radio.updateAuto(autoStation(clock.textContent,conditions));
 }
 function chooseMode(value) {
@@ -125,7 +149,13 @@ document.addEventListener('visibilitychange',()=>{
 });
 updateTime();
 updateWeather();
-setInterval(updateTime, 10000);
+function tick() {
+  setTimeout(()=>{
+    updateTime();
+    tick();
+  }, 1000-Date.now()%1000);
+}
+tick();
 setInterval(updateWeather, refreshInterval);
 const effect=radio.effect;
 document.addEventListener('click',event=>{
@@ -141,7 +171,6 @@ about.addEventListener('close',()=>effect('paper'));
 forecast.addEventListener('close',()=>effect('tap'));
 
 // POV terminal: sit at the desk and drive the room with commands.
-let room;
 const terminal=document.querySelector('#terminal');
 const openUrl=url=>window.open(url,'_blank','noopener');
 const commands={
@@ -188,11 +217,11 @@ document.querySelector('#timer-chip').onclick=()=>sit('focus');
 document.querySelector('#stand').onclick=()=>terminal.close();
 terminal.addEventListener('close',()=>room?.exitPOV());
 
-const canvas = document.querySelector('canvas');
+const canvas = stage.querySelector('canvas');
 if (canvas.getContext('webgl2',{alpha:true,antialias:true})) {
   import('./room.js').then(({mountRoom})=>mountRoom(stage,effect)).then(api => {
     room = api;
-    redraw = api.redraw;
+    updateTime();
     updateLight();
     document.body.classList.add('ready');
   }).catch(error=>console.warn('Using room poster',error));
