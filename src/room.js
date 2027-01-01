@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { drawDial, handAngles } from './clock.js';
+import { addAquarium, addSeasonalDecor } from './decor.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -251,7 +252,7 @@ async function buildRoom(canvas) {
   sun.shadow.mapSize.set(2048,2048);
   sun.shadow.normalBias=.012;
   sun.shadow.bias=-.00025;
-  sun.shadow.radius=3;
+  sun.shadow.radius=4;
   sun.castShadow=true;
   const light = new T.PointLight(0xffb04e,0,4,1.6);
   light.position.set(1.73,1.85,-1.32);
@@ -328,7 +329,9 @@ async function buildRoom(canvas) {
   }
   plant(-2.78,1.35,.97,.54,cream);
   plant(-2.72,1.35,-.89,.43,jade);
-  plant(-2.2,0,1.76,1.38,0xbe613b);
+  const parts={group,box,rod,ball,cyl,put,contact};
+  const {swim,feed}=addAquarium(parts);
+  const decorate=addSeasonalDecor(parts);
 
   // The low bookcase under the window.
   for(const y of [.15,.99]) box(-2.5,y,-.24,.8,.12,2.82,oak,.035);
@@ -382,6 +385,8 @@ async function buildRoom(canvas) {
     const {year,month,day,celebration}=calendarDate(new Date());
     if(lastDate===day+month+year) return;
     lastDate=day+month+year;
+    decorate({year,month,day});
+    renderer.shadowMap.needsUpdate=true;
     const ctx=calendar.image.getContext('2d');
     ctx.fillStyle='#fff7da';ctx.fillRect(0,0,300,280);
     ctx.fillStyle=celebration?'#c24929':'#167352';ctx.fillRect(0,0,300,84);
@@ -584,6 +589,26 @@ async function buildRoom(canvas) {
     return desk || trip || tracking || flick>0 || alert || twitch || (phase>=3.7 && phase<=7) || (phase>=16 && phase<=19);
   }
   plant(2.59,0,-.38,.81,cream);
+  contact(-2.49,.006,-.22,1.66,3.9);
+  contact(.29,deskY+.005,-1.91,1.8,.79);
+  contact(1.8,deskY+.006,-1.1,.52,.46);
+  for(const x of [-1.07,1.6]) contact(x,deskY+.006,-1.93,.8,.67);
+  // Soft shafts through the blinds, brightest near the window.
+  const shafts=new T.Group();
+  scene.add(shafts);
+  const fade=paint(128,128,ctx=>{
+    const gradient=ctx.createLinearGradient(0,0,128,0);
+    gradient.addColorStop(0,'#fff6c5ae');
+    gradient.addColorStop(1,'#fff6c500');
+    ctx.fillStyle=gradient;
+    ctx.fillRect(0,0,128,128);
+  });
+  const haze=new T.MeshBasicMaterial({map:fade,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending});
+  for(let i=0;i<3;i++){
+    const sheet=put(new T.PlaneGeometry(4.16,2.62),haze,-1.17,1.78-i*.26,.17,shafts);
+    sheet.rotation.set(-Math.PI/2,0,-.54,'ZXY');
+    sheet.castShadow=false;
+  }
   batchFixtures(scene);
 
   let lastSky;
@@ -601,6 +626,8 @@ async function buildRoom(canvas) {
     light.intensity=night?3.8:dusk?2:0;
     monitorGlow.intensity=night ? 1.1 : dusk ? .53 : .12;
     dust.visible=!night && weather==='clear';
+    shafts.visible=dust.visible;
+    haze.opacity=dusk ? .115 : .07;
     windowMaterial.map.dispose();
     sky=landscape(period,weather);
     windowMaterial.map=sky.texture;
@@ -610,7 +637,7 @@ async function buildRoom(canvas) {
     renderer.shadowMap.needsUpdate=true;
   }
   moveCat(0);
-  return {renderer,scene,camera,setLight,hands,torso,moveCat,moveSky,lookAtPointer,updateCalendar,setAwake:v=>{awake=v;}};
+  return {renderer,scene,camera,setLight,hands,torso,moveCat,moveSky,lookAtPointer,updateCalendar,swim,feed,chair,setAwake:v=>{awake=v;}};
 }
 
 // Keep a clear lane for each label as the camera turns.
@@ -644,7 +671,7 @@ export function labelPositions(points,width,height) {
 
 export async function mountRoom(stage,effect) {
   const canvas = stage.querySelector('canvas');
-  const {renderer,scene,camera,setLight,hands,torso,moveCat,moveSky,lookAtPointer,updateCalendar,setAwake} = await buildRoom(canvas);
+  const {renderer,scene,camera,setLight,hands,torso,moveCat,moveSky,lookAtPointer,updateCalendar,swim,feed,chair,setAwake} = await buildRoom(canvas);
   const locations = {
     cat: new T.Vector3(1.89,.65,1.22),
     chair: new T.Vector3(.08,1.62,.45),
@@ -655,6 +682,7 @@ export async function mountRoom(stage,effect) {
     lamp: new T.Vector3(1.98,2.15,-1.59),
     window: new T.Vector3(-2.97,2.66,.52),
     'wall-clock': new T.Vector3(2.22,3.14,-2.25),
+    fish: new T.Vector3(-1.96,1.16,1.83),
   };
   const ray = new T.Raycaster();
   const initial = .61;
@@ -668,18 +696,41 @@ export async function mountRoom(stage,effect) {
   const explore=document.querySelector('#explore');
   let exploring=false;
   const povCam=new T.PerspectiveCamera(55,1,.05,60);
-  let pov=false, switching=false;
+  let pov=false, flight=null;
+  let detail=0, detailTarget=null;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let running, elapsed=0, last=0, timer, moving=false;
   function render(now) {
     frame=0;
-    if(pov){
+    if(pov || flight){
       povCam.aspect=stage.clientWidth/stage.clientHeight;
-      const sway=running?Math.sin(now*.0004)*.012:0;
-      povCam.position.set(.12+sway,1.58,.66);
-      povCam.lookAt(.29,2.05,-1.8);
+      const progress=flight && running && !reduced.matches ? T.MathUtils.smoothstep(now-flight.start,0,720) : 1;
+      const mix=pov ? progress : 1-progress;
+      const center=new T.Vector3(focus.x,focus.y,0).applyQuaternion(camera.quaternion);
+      center.y+=1.7;
+      center.lerp(new T.Vector3(.29,2.05,-1.8),mix);
+      const direction=new T.Vector3(0,0,1).applyQuaternion(camera.quaternion);
+      const end=new T.Vector3(-.17,-.47,2.46);
+      const height=T.MathUtils.lerp(5*stage.clientHeight/(size*camera.zoom),end.length()*Math.tan(55*Math.PI/360),mix);
+      const distance=1/T.MathUtils.lerp(1/140,1/end.length(),mix);
+      direction.lerp(end.normalize(),mix).normalize();
+      povCam.position.copy(center).addScaledVector(direction,distance);
+      povCam.far=distance+30;
+      povCam.fov=T.MathUtils.radToDeg(2*Math.atan(height/distance));
+      povCam.lookAt(center);
       povCam.updateProjectionMatrix();
+      chair.visible=mix<.8;
       renderer.render(scene,povCam);
+      if (progress<1) request();
+      else if (flight) {
+        const done=flight.done;
+        flight=null;
+        if(!pov) {
+          document.body.classList.remove('pov');
+          request();
+        }
+        done?.();
+      }
       return;
     }
     const dt=Math.min(40,now-previousFrame);
@@ -696,6 +747,8 @@ export async function mountRoom(stage,effect) {
     camera.zoom=approach(camera.zoom,targetZoom);
     focus.x=approach(focus.x,offset.x);
     focus.y=approach(focus.y,offset.y);
+    detail=approach(detail,detailTarget?.dialog.open ? 1 : 0);
+    if (!detail) detailTarget=null;
     const width=stage.clientWidth, height=stage.clientHeight;
     const halfWidth=width*5/size, halfHeight=height*5/size;
     camera.left=focus.x-halfWidth;
@@ -706,6 +759,18 @@ export async function mountRoom(stage,effect) {
     document.body.classList.toggle('zoomed',camera.zoom>1.06);
     camera.position.set(12*Math.sin(yaw),1.7+12*Math.tan(elevation),12*Math.cos(yaw));
     camera.lookAt(0,1.7,0);
+    if (detail) {
+      const target=detailTarget.point.clone().sub(new T.Vector3(0,1.7,0))
+        .applyQuaternion(camera.quaternion.clone().invert());
+      const scale=1+detail*.7;
+      const x=T.MathUtils.lerp(focus.x,target.x,detail*.85);
+      const y=T.MathUtils.lerp(focus.y,target.y,detail*.85);
+      camera.left=x-halfWidth/scale;
+      camera.right=x+halfWidth/scale;
+      camera.top=y+halfHeight/scale;
+      camera.bottom=y-halfHeight/scale;
+      camera.updateProjectionMatrix();
+    }
     renderer.render(scene,camera);
     torso.localToWorld(locations.cat.set(0,.26,0));
     const points=[];
@@ -734,6 +799,16 @@ export async function mountRoom(stage,effect) {
   }
   function request() {
     if (!frame && !document.hidden && !renderer.getContext().isContextLost()) frame = requestAnimationFrame(render);
+  }
+  for (const id of ['window','wall-clock','github']) {
+    const button=document.getElementById(id);
+    const dialog=document.getElementById(button.getAttribute('aria-controls'));
+    button.addEventListener('click',()=>{
+      if (!running || reduced.matches || !dialog.open) return;
+      detailTarget={dialog,point:locations[id]};
+      request();
+    });
+    dialog.addEventListener('close',request);
   }
   // Many objects share materials. Only swap meshes belonging to highlighted objects.
   const highlights = new Map();
@@ -785,7 +860,7 @@ export async function mountRoom(stage,effect) {
     let seen=false;
     try { seen=sessionStorage.getItem('room-tour')==='seen'; } catch {}
     if (!seen) {
-      const tour=['github','notebook','radio','lamp','window','wall-clock','chair','cat'];
+      const tour=['github','notebook','radio','lamp','window','wall-clock','chair','fish','cat'];
       const events=new AbortController();
       let timeout;
       function endTour() {
@@ -810,7 +885,7 @@ export async function mountRoom(stage,effect) {
     const now=performance.now();
     const dt=Math.min(.2,(now-last)/1000);
     last=now;
-    if (pov || document.querySelector('dialog[open]') || renderer.getContext().isContextLost()) return;
+    if (pov || flight || document.querySelector('dialog[open]') || renderer.getContext().isContextLost()) return;
     elapsed+=dt;
     const changed=moveCat(elapsed);
     const skyDue=now-lastSkyFrame>=120;
@@ -818,7 +893,10 @@ export async function mountRoom(stage,effect) {
       moveSky(elapsed);
       lastSkyFrame=now;
     }
-    if (skyDue || changed || moving) request();
+    if (skyDue || changed || moving) {
+      swim(elapsed);
+      request();
+    }
     moving=changed;
   }
   function setMotion(on) {
@@ -835,6 +913,18 @@ export async function mountRoom(stage,effect) {
   reduced.onchange=()=>setMotion(!reduced.matches);
   document.addEventListener('visibilitychange',()=>setMotion(running));
   setMotion(!reduced.matches);
+  const fish=document.querySelector('#fish');
+  let meal;
+  fish.onclick=()=>{
+    feed(elapsed);
+    fish.classList.add('fed');
+    clearTimeout(meal);
+    meal=setTimeout(()=>{
+      fish.classList.remove('fed');
+      if (!running) {swim(elapsed+3.4);request();}
+    },1500);
+    request();
+  };
   const cat = document.querySelector('#cat');
   let nap, pets=0, petWindow=0;
   function pet(awake) {
@@ -888,7 +978,7 @@ export async function mountRoom(stage,effect) {
   }
   const pageZoomed=()=>window.visualViewport?.scale>1;
   stage.addEventListener('wheel',e=>{
-    if(e.ctrlKey || e.metaKey || pageZoomed() || pov) return;
+    if(e.ctrlKey || e.metaKey || pageZoomed() || pov || flight) return;
     e.preventDefault();
     zoomAt(targetZoom*Math.exp(-e.deltaY*(e.deltaMode ? .05 : .0015)),e.clientX,e.clientY);
   },{passive:false});
@@ -929,7 +1019,7 @@ export async function mountRoom(stage,effect) {
   window.addEventListener('blur',clearGesture);
   syncViewport();
   stage.onpointerdown=e=>{
-    if (e.button!==0 || pageZoomed() || pov) return;
+    if (e.button!==0 || pageZoomed() || pov || flight) return;
     highlight();
     if (e.pointerType==='touch') {
       touches.set(e.pointerId,e);
@@ -945,7 +1035,7 @@ export async function mountRoom(stage,effect) {
     pointer={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,elevation,moved:false,pan:e.shiftKey && targetZoom>1};
   };
   stage.onpointermove=e=>{
-    if (pageZoomed() || pov) return;
+    if (pageZoomed() || pov || flight) return;
     const previous=touches.get(e.pointerId);
     if (previous) touches.set(e.pointerId,e);
     if (previous && touches.size===2) {
@@ -1002,7 +1092,7 @@ export async function mountRoom(stage,effect) {
   document.querySelector('#in').onclick=()=>zoom(targetZoom*1.2);
   document.querySelector('#out').onclick=()=>zoom(targetZoom/1.2);
   document.addEventListener('keydown',e=>{
-    if (document.querySelector('dialog[open]') || e.target.closest('#stations') || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (flight || document.querySelector('dialog[open]') || e.target.closest('#stations') || e.altKey || e.metaKey || e.ctrlKey) return;
     switch (e.key) {
       case 'Escape':
         if (!exploring || document.querySelector(':popover-open')) return;
@@ -1029,30 +1119,26 @@ export async function mountRoom(stage,effect) {
     request();
   };
   function enterPOV(done){
-    if(pov || switching) return;
-    switching=true;
+    if(pov || flight) return;
+    clearGesture();
+    if (exploring) {
+      exploring=false;
+      stage.classList.remove('exploring');
+      explore.setAttribute('aria-pressed','false');
+    }
+    active=undefined;
+    showLabels();
+    pov=true;
+    flight={start:performance.now(),done};
+    document.body.classList.add('pov');
     effect('sit');
-    canvas.style.opacity='0';
-    setTimeout(()=>{
-      pov=true;
-      switching=false;
-      document.body.classList.add('pov');
-      request();
-      canvas.style.opacity='1';
-      done?.();
-    },reduced.matches ? 0 : 180);
+    request();
   }
   function exitPOV(){
-    if(!pov || switching) return;
-    switching=true;
-    canvas.style.opacity='0';
-    setTimeout(()=>{
-      pov=false;
-      switching=false;
-      document.body.classList.remove('pov');
-      request();
-      canvas.style.opacity='1';
-    },reduced.matches ? 0 : 180);
+    if(!pov || flight) return;
+    pov=false;
+    flight={start:performance.now()};
+    request();
   }
   return {
     syncClock,

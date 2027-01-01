@@ -22,12 +22,13 @@ The desk lamp switches the room between day and night:
 
 - **View:** Drag or use the arrow keys to rotate. Zoom with the mouse wheel, a two-finger pinch, the zoom buttons, or `+` and `-`. When zoomed in, drag with two fingers or hold `Shift` while dragging to pan. Press `Home` or `0` to reset both the angle and zoom.
 - **Mobile page zoom:** When the browser is zoomed in, pinching and panning control the page. Room gestures resume at 100% browser zoom.
-- **Desk:** Select the monitor to open GitHub or the notebook to open the About dialog. Tap the cat to wake it up.
+- **Desk:** Select the monitor for recent public GitHub activity and repositories, or the notebook for About. The activity chart groups up to 100 public events over 28 Hanoi calendar days. GitHub can delay or rate-limit the public feed. The profile link stays available. Data is fetched on demand and reused for ten minutes.
+- **Aquarium:** Tap the tank to feed three fish. The motion control also pauses swimming. Selecting the chair moves the camera to the desk; selecting the clock, window or monitor brings that object closer. Reduced motion skips these transitions.
 - **Sit down:** Select the chair to enter the desk view. The dock switches between Terminal, Focus, Radio, Profile and Pairs. Type `help` in the terminal for commands, including `focus` and `pairs`. Press `Escape` or **Stand up** to leave.
 - **Focus:** Choose a 25-minute work session or a five-minute break. Start, pause, resume or reset the countdown. It keeps running when you stand up. Select the remaining time above the room to return. The timer survives a reload or language change in the same tab if session storage is available.
 - **Pairs:** Match six pairs of symbols in twelve cards. Reset shuffles the deck.
 - **Clock:** Select the wall clock or the time in the footer to compare Hanoi time and date with your device's local time. The wall clock updates once per minute when motion is paused.
-- **Discovery:** Hover or focus an object to reveal its label. Select **Explore** to highlight all eight objects and use their labels as controls. Select it again or press `Escape` to hide the labels. On touch devices, a brief preview runs once per session and stops on interaction. Reduced motion skips the preview.
+- **Discovery:** Hover or focus an object to reveal its label. Select **Explore** to highlight all nine objects and use their labels as controls. Select it again or press `Escape` to hide the labels. On touch devices, a brief preview runs once per session and stops on interaction. Reduced motion skips the preview.
 - **Sound effects:** Room actions share the radio volume and mute button. Camera sounds are rate-limited during continuous input.
 - **Lighting:** Use the lamp to switch between day and night. Automatic mode uses twilight lighting within an hour of Hanoi sunrise and sunset. If those times are unavailable it uses 06:00 and 18:00. The selected mode persists across language changes during the session.
 - **Backdrop:** The paper and browser theme color follow the selected lighting and Hanoi weather. Clear daylight stays green, twilight turns peach, and wet weather adds a blue tint.
@@ -35,6 +36,7 @@ The desk lamp switches the room between day and night:
 - **Radio:** New visitors start in Auto at 20% volume. Auto follows Hanoi time independently of the lamp: birds in the morning, café from 10:00, lo-fi at dusk and ambient at night. Rain and thunderstorms override the schedule. Select Auto in either player or type `radio auto` in the terminal. Manual choices, volume and mute persist in local storage. If autoplay is blocked, playback waits for the first interaction.
 - **Motion:** Pause stops the window, dust, coffee steam and cat. The cat follows nearby pointer movement, visits the keyboard, rests on the rug and purrs after three quick pets. Reduced motion starts the room paused.
 - **Calendar:** The calendar on the shelf uses Hanoi time. New Year's Eve and New Year's Day get a star; February 6–8 are marked for Tết 2027.
+- **Decor:** Festive lights appear December 30–January 3, Christmas decorations December 12–26, and Tết decorations January 30–February 12, 2027.
 
 ## Development and deployment
 

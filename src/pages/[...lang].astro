@@ -76,7 +76,8 @@ const canonical = new URL(paths[lang], Astro.site);
         </svg>
         <img src="/room.webp" alt={t.room} />
         <canvas aria-hidden="true"></canvas>
-        <a class="spot" id="github" href="https://github.com/linhdangquang" aria-label="GitHub"></a>
+        <a class="spot" id="github" href="https://github.com/linhdangquang" aria-label="GitHub" aria-haspopup="dialog" aria-controls="activity"></a>
+        <button class="spot" id="fish" aria-label={t.fish}></button>
         <a class="spot" id="notebook" href="#about" aria-label={t.about}></a>
         <button class="spot" aria-label={t.lightOn} data-on={t.lightOn} data-off={t.lightOff} id="lamp"></button>
         <button class="spot" id="cat" aria-label={t.cat}>
@@ -119,6 +120,16 @@ const canonical = new URL(paths[lang], Astro.site);
       <button id="reset" title={t.reset} aria-label={t.reset}><svg class="px" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 0h2v3H5zM5 9h2v3H5zM0 5h3v2H0zM9 5h3v2H9zM5 5h2v2H5z"/></svg></button>
       </div>
     </footer>
+    <dialog id="activity" aria-labelledby="activity-title">
+      <button class="close" aria-label={t.close}><svg class="px" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1h2v2H1zM3 3h2v2H3zM5 5h2v2H5zM7 3h2v2H7zM9 1h2v2H9zM3 7h2v2H3zM1 9h2v2H1zM7 7h2v2H7zM9 9h2v2H9z"/></svg></button>
+      <h2 id="activity-title">@linhdangquang</h2>
+      <p role="status"></p>
+      <div class="events" aria-hidden="true" hidden></div>
+      <h3 hidden>{t.repos}</h3>
+      <ul></ul>
+      <button data-retry hidden>{t.retry}</button>
+      <a class="link" href="https://github.com/linhdangquang">{t.profile}</a>
+    </dialog>
     <dialog id="clock-view" aria-labelledby="clock-title">
       <button class="close" aria-label={t.close}><svg class="px" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1h2v2H1zM3 3h2v2H3zM5 5h2v2H5zM7 3h2v2H7zM9 1h2v2H9zM3 7h2v2H3zM1 9h2v2H1zM7 7h2v2H7zM9 9h2v2H9z"/></svg></button>
       <h2 id="clock-title">{t.city} <small>UTC+7</small></h2>
@@ -321,6 +332,7 @@ const canonical = new URL(paths[lang], Astro.site);
   .spot::after{content:attr(aria-label);bottom:calc(50% + var(--lift));background:#153c2d;color:#f7fff6;border-radius:8px;padding:6px 11px;font-size:13px;white-space:nowrap;box-shadow:0 4px 10px #10291c26}
   .spot::before{content:"";bottom:calc(50% + var(--lift) - 4px);border:5px solid transparent;border-top-color:#153c2d;border-bottom:0}
   .spot.lit{z-index:2}
+  #fish.fed::after{content:"♥";opacity:1;background:var(--accent);color:var(--paper)}
   .spot.lit::after,.spot.lit::before{opacity:1;translate:0 0}
   .exploring .spot{--lift:var(--label-lift,36px);z-index:auto;translate:none;margin:-22px}
   .exploring .spot::after{z-index:3}
@@ -386,6 +398,18 @@ const canonical = new URL(paths[lang], Astro.site);
   #stations:popover-open,dialog[open]{animation:appear .2s ease-out}
   @keyframes appear{from{opacity:0;transform:translateY(8px) scale(.98)}}
   .clock i{width:8px;height:8px;background:#1ba361;border-radius:50%}
+  #activity{width:min(92vw,430px)}
+  #activity h2{font-size:21px}
+  #activity h3{font-size:15px;margin:22px 0 6px}
+  #activity ul{list-style:none;margin:0;padding:0}
+  #activity :global(li){display:grid;padding:8px 0;border-top:1px solid #72937855;overflow-wrap:anywhere}
+  #activity :global(li a){color:var(--ink);text-decoration:none;font-weight:700}
+  #activity :global(li a:hover){color:var(--accent);text-decoration:underline}
+  #activity :global(small),#activity p{font-size:13px;color:var(--muted)}
+  #activity [hidden]{display:none}
+  .events{height:52px;display:flex;align-items:end;gap:3px}
+  .events :global(i){flex:1;border-radius:2px;background:var(--accent)}
+  .events :global(i[data-count="0"]){opacity:.25}
   #clock-view{width:min(92vw,374px);text-align:center;padding:24px;overflow:auto}
   #clock-title{font-size:20px;margin:0 0 18px}
   #clock-title small{font-size:12px;color:var(--muted);letter-spacing:0;margin-left:5px}

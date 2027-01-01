@@ -4,6 +4,7 @@ import { mountTerminal } from './terminal.js';
 import { setupDesk } from './desk.js';
 import { copy } from './i18n.js';
 import { drawDial, handAngles } from './clock.js';
+import { setupGitHub } from './github.js';
 
 const t = copy[document.documentElement.lang === 'vi' ? 'vi' : 'en'];
 
@@ -64,7 +65,7 @@ document.querySelector('#clock-button').onclick=document.querySelector('#wall-cl
   updateTime();
 };
 clockView.querySelector('.close').onclick=()=>clockView.close();
-for (const dialog of [about,forecast,clockView]) {
+for (const dialog of [about,forecast,clockView,setupGitHub(t)]) {
   dialog.onclick = e => {
     if (e.target !== dialog) return;
     const rect = dialog.getBoundingClientRect();
