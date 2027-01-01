@@ -1,6 +1,7 @@
 import { skyAt, weatherDetails } from './hanoi.js';
 import { setupRadio } from './radio.js';
 import { mountTerminal } from './terminal.js';
+import { setupDesk } from './desk.js';
 import { copy } from './i18n.js';
 
 const t = copy[document.documentElement.lang === 'vi' ? 'vi' : 'en'];
@@ -139,6 +140,8 @@ let room;
 const terminal=document.querySelector('#terminal');
 const openUrl=url=>window.open(url,'_blank','noopener');
 const commands={
+  focus:()=>showApp('focus'),
+  pairs:()=>showApp('pairs'),
   help:(arg,print)=>print(Object.entries(t.termCommands).map(([k,v])=>k.padEnd(9)+v).join('\n'),'dim'),
   about:(arg,print)=>print(about.querySelector('p').textContent),
   github:(arg,print)=>{print('github.com/linhdangquang');openUrl('https://github.com/linhdangquang');},
@@ -147,8 +150,10 @@ const commands={
     if(!conditions) return print(t.offline,'err');
     const label=JSON.parse(weather.dataset.labels)[conditions.sky];
     print(`${label} · ${conditions.temperature}°C`);
-    print(`${t.humidity} ${Math.round(conditions.humidity)}% · ${t.wind} ${Math.round(conditions.wind)} km/h`,'dim');
-    print(`${t.sunrise} ${conditions.sunrise} · ${t.sunset} ${conditions.sunset}`,'dim');
+    if (Number.isFinite(conditions.humidity) && Number.isFinite(conditions.wind))
+      print(`${t.humidity} ${Math.round(conditions.humidity)}% · ${t.wind} ${Math.round(conditions.wind)} km/h`,'dim');
+    if (conditions.sunrise && conditions.sunset)
+      print(`${t.sunrise} ${conditions.sunrise} · ${t.sunset} ${conditions.sunset}`,'dim');
   },
   radio:(arg,print)=>{
     if(arg==='off'){radio.stop();return print('radio off','dim');}
@@ -167,7 +172,14 @@ const commands={
   stand:()=>terminal.close(),
 };
 const term=mountTerminal(terminal,{commands,welcome:t.termWelcome,unknown:t.termUnknown});
-document.querySelector('#chair').onclick=()=>room?.enterPOV(()=>{terminal.showModal();term.focus();});
+const showApp=setupDesk(terminal,t,radio,term);
+function sit(app) {
+  const open=()=>{terminal.showModal();showApp(app);};
+  if (room) room.enterPOV(open);
+  else open();
+}
+document.querySelector('#chair').onclick=()=>sit('shell');
+document.querySelector('#timer-chip').onclick=()=>sit('focus');
 document.querySelector('#stand').onclick=()=>terminal.close();
 terminal.addEventListener('close',()=>room?.exitPOV());
 

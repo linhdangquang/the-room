@@ -131,6 +131,7 @@ export function setupRadio() {
     toggle.title=active ? toggle.dataset.stop : toggle.dataset.start;
     toggle.setAttribute('aria-label',toggle.title);
     toggle.classList.toggle('playing',active);
+    document.dispatchEvent(new Event('radiochange'));
   }
   function effect(name) {
     if (!enabled || document.hidden || !ctx || !volume.valueAsNumber) return;

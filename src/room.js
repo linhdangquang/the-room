@@ -19,7 +19,13 @@ function paint(width, height, draw) {
 }
 
 function landscape(period, weather = 'clear') {
-  return paint(800,480,(ctx,w,h)=>{
+  const texture=paint(400,240,()=>{});
+  texture.generateMipmaps=false;
+  texture.minFilter=T.LinearFilter;
+  const ctx=texture.image.getContext('2d');
+  ctx.scale(.5,.5);
+  const w=800,h=480;
+  function draw(seconds) {
     const night = period === 'night';
     const dusk = period === 'twilight';
     const wet = weather === 'rain' || weather === 'storm';
@@ -34,12 +40,12 @@ function landscape(period, weather = 'clear') {
     ctx.fill();
     for (let i=0; i<28; i++) {
       if (night && weather==='clear') ctx.fillRect(i*71%800,i*41%220,3,3);
-      else if(i<9) ctx.fillRect(i*245%800,80+i*71%156,45+i*8,10);
+      else if(i<9) ctx.fillRect((i*245+seconds*6)%940-130,80+i*71%156,45+i*8,10);
     }
     if (weather !== 'clear') {
       ctx.fillStyle = night ? '#3c5664' : wet ? '#94acb7' : '#f8fff8';
       for(let i=0;i<9;i++) {
-        const x=i*289%800, y=100+i*59%113;
+        const x=(i*289+seconds*10)%1010-105, y=100+i*59%113;
         ctx.fillRect(x-82,y,181,40);
         ctx.fillRect(x-51,y-26,105,32);
       }
@@ -60,17 +66,42 @@ function landscape(period, weather = 'clear') {
       ctx.fillStyle='#e4f7ffe0';
       ctx.save();
       ctx.rotate(wet ? .22 : 0);
-      for(let i=0;i<140;i++) ctx.fillRect(i*177%920,i*79%720-210,wet?4:9,wet?28:9);
+      for(let i=0;i<140;i++) {
+        const y=(i*79+seconds*(wet?390:68))%720-210;
+        ctx.fillRect(i*177%920+(wet?0:10*Math.sin(seconds+i)),y,wet?4:9,wet?28:9);
+      }
       ctx.restore();
     }
-    if (weather==='storm') {
+    if (weather==='storm' && seconds%12<.55) {
       ctx.fillStyle='#fff5bf';
       ctx.beginPath();
       ctx.moveTo(540,18);ctx.lineTo(480,140);ctx.lineTo(525,140);
       ctx.lineTo(485,225);ctx.lineTo(590,116);ctx.lineTo(540,116);ctx.lineTo(572,18);
       ctx.fill();
     }
-  });
+    if (!night && (weather==='clear'||weather==='cloudy')) {
+      ctx.strokeStyle='#234b4a';
+      ctx.lineWidth=5;
+      for (let i=0;i<3;i++) {
+        const x=seconds*46%1250-115-i*46, y=134+26*Math.sin(seconds*.7)+i*22;
+        const flap=13*Math.sin(8*seconds+i);
+        ctx.beginPath();
+        ctx.moveTo(x-17,y-flap);ctx.lineTo(x,y);ctx.lineTo(x+17,y-flap);ctx.stroke();
+      }
+    }
+    texture.needsUpdate=true;
+  }
+  draw(0);
+  return {texture,draw};
+}
+
+export function calendarDate(date) {
+  const [year,month,day]=new Intl.DateTimeFormat('sv-SE',{
+    timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit',
+  }).format(date).split('-');
+  const tet=year==='2027' && month==='02' && ['06','07','08'].includes(day);
+  const newYear=(month==='01' && day==='01') || (month==='12' && day==='31');
+  return {year,month,day,celebration:tet?'TẾT':newYear?'★':''};
 }
 
 function monitor() {
@@ -148,6 +179,20 @@ export function catWalk(t) {
   };
 }
 
+// Approach the desk beside the chair, then jump over the front edge.
+export function deskVisit(t) {
+  const ramp=(a,b)=>T.MathUtils.smoothstep(t,a,b);
+  const up=ramp(.13,.29)-ramp(.72,.87);
+  const leap=Math.sin(up*Math.PI);
+  const stand=ramp(0,.08)-ramp(.32,.4)+ramp(.61,.69)-ramp(.92,1);
+  return {
+    x:1.95-1.56*up+.36*leap,z:1.12-2.32*up,
+    y:.35+1.02*up+1.22*leap+.035*stand,
+    rot:.22-1.21*ramp(.02,.13)+1.21*ramp(.29,.4)+1.94*ramp(.61,.72)-1.94*ramp(.87,.99),
+    lift:leap,stand,steps:2*(ramp(.02,.13)+ramp(.29,.4)+ramp(.61,.72)+ramp(.87,.99)),
+  };
+}
+
 async function buildRoom(canvas) {
   const { scene: lamp } = await new GLTFLoader().loadAsync('/lamp.glb');
   const renderer = new T.WebGLRenderer({ canvas,alpha:true,antialias:true });
@@ -214,7 +259,9 @@ async function buildRoom(canvas) {
   sun.castShadow=true;
   const light = new T.PointLight(0xffb04e,0,4,1.6);
   light.position.set(1.73,1.85,-1.32);
-  scene.add(sun,ambient,light);
+  const monitorGlow=new T.PointLight(0x77ffdc,0,2.4,1.5);
+  monitorGlow.position.set(.29,1.91,-1.48);
+  scene.add(sun,ambient,light,monitorGlow);
 
   // Cutaway walls, window opening and staggered oak planks.
   box(0,-.2,0,6.27,.34,5.27,walnut,.085);
@@ -236,11 +283,29 @@ async function buildRoom(canvas) {
   box(-3.04,4,0,.22,.1,5.24,honey,.03);
   box(0,.1,-2.42,6,.2,.08,oak,.018);
   box(-2.9,.1,0,.08,.2,5,oak,.018);
-  const windowMaterial=new T.MeshBasicMaterial({map:landscape('day')});
+  let sky=landscape('day');
+  const windowMaterial=new T.MeshBasicMaterial({map:sky.texture});
   const view=put(new T.PlaneGeometry(3.1,2.36),windowMaterial,-3.09,2.42,0);
   view.rotation.y=Math.PI/2;
   view.castShadow=false;
   view.userData.action='window';
+  const dustGeometry=new T.BufferGeometry();
+  const dustPositions=new T.BufferAttribute(new Float32Array(48*3),3);
+  dustGeometry.setAttribute('position',dustPositions);
+  const dust=new T.Points(dustGeometry,new T.PointsMaterial({
+    color:0xffefbb,size:2,sizeAttenuation:false,transparent:true,opacity:.42,depthWrite:false,
+  }));
+  dust.frustumCulled=false;
+  scene.add(dust);
+  function moveSky(seconds) {
+    sky.draw(seconds);
+    if(!dust.visible) return;
+    for(let i=0;i<dustPositions.count;i++) {
+      const x=(i*1.37+seconds*.046)%2.8;
+      dustPositions.setXYZ(i,x-2.85,1.66+i*1.71%1.45-x*.48+.12*Math.sin(i+seconds),i*.819%2.36-1.2+.09*Math.cos(seconds+i));
+    }
+    dustPositions.needsUpdate=true;
+  }
   for(const z of [-1.47,0,1.47]) box(-2.96,2.42,z,.18,2.36,.105,cream,.018);
   for(const y of [1.3,2.48,3.55]) box(-2.96,y,0,.18,.09,3.05,cream,.015);
   box(-2.84,1.29,0,.51,.105,3.25,honey,.025);
@@ -312,9 +377,24 @@ async function buildRoom(canvas) {
   }
   plant(-.85,3.13,-2.23,.6,cream);
   for(let i=0;i<9;i++) ball(-.97+.065*Math.sin(i*3),3.29-i*.086,-1.98,.076,.083,.045,moss);
-  box(.98,3.39,-2.24,.5,.54,.08,walnut,.02);
-  box(.98,3.39,-2.193,.43,.46,.02,cream);
-  cyl(.98,3.39,-2.17,.135,.02,0xe79033).rotation.x=Math.PI/2;
+  box(.98,3.445,-2.24,.67,.63,.08,walnut,.02);
+  const calendar=paint(300,280,()=>{});
+  put(new T.PlaneGeometry(.63,.59),new T.MeshBasicMaterial({map:calendar}),.98,3.445,-2.193);
+  for(const x of [.79,1.17]) box(x,3.75,-2.18,.042,.11,.036,ink,.009);
+  let lastDate;
+  function updateCalendar() {
+    const {year,month,day,celebration}=calendarDate(new Date());
+    if(lastDate===day+month+year) return;
+    lastDate=day+month+year;
+    const ctx=calendar.image.getContext('2d');
+    ctx.fillStyle='#fff7da';ctx.fillRect(0,0,300,280);
+    ctx.fillStyle=celebration?'#c24929':'#167352';ctx.fillRect(0,0,300,84);
+    ctx.textAlign='center';ctx.font='bold 47px Arial';ctx.fillStyle='#fff7da';
+    ctx.fillText(`${celebration} ${month}/${year}`.trim(),150,64);
+    ctx.fillStyle=celebration?'#c24929':'#183d33';ctx.font='bold 200px Arial';
+    ctx.fillText(day,150,251);
+    calendar.needsUpdate=true;
+  }
   for(const [z,r,c] of [[-2.39,.461,walnut],[-2.33,.404,cream]]) cyl(2.22,3.14,z,r,.092,c).rotation.x=Math.PI/2;
   for(let i=0;i<12;i++){
     const a=i*Math.PI/6;
@@ -445,18 +525,27 @@ async function buildRoom(canvas) {
   const underCat=put(new T.PlaneGeometry(1.5,1),shadow,1.95,.398,1.12);
   underCat.castShadow=false;
   underCat.rotation.x=-Math.PI/2;
-  let awake=false;
+  let awake=false, attention=0, gaze=0;
+  function lookAtPointer(x) {
+    attention=T.MathUtils.clamp(x,-1,1);
+  }
   function moveCat(seconds) {
     const phase=seconds%24;
     const cycle=Math.floor(seconds/24);
+    const desk=cycle%3===1 && phase>=8 && phase<20;
     const trip=cycle%3===2 && phase>=8 && phase<20;
-    const w=catWalk(trip ? (phase-8)/12 : 0);
+    const t=(phase-8)/12;
+    // Rest on the rug for a few seconds between the two walking segments.
+    const walkTime=t<.36 ? t*.42/.36 : t<.54 ? .42 : .42+(t-.54)*.58/.46;
+    const w=desk ? deskVisit(t) : catWalk(trip ? walkTime : 0);
+    if (trip) w.stand-=T.MathUtils.smoothstep(t,.36,.4)-T.MathUtils.smoothstep(t,.49,.54);
     const {stand,steps,lift}=w;
     const flick=Math.max(0,Math.sin(seconds*Math.PI/4));
     const step=Math.sin(steps*Math.PI);
     const bob=Math.abs(step)*.026;
     cat.position.set(w.x,w.y,w.z);
-    underCat.position.set(w.x,w.x>1.32 ? .398 : .059,w.z);
+    underCat.position.set(w.x,desk && w.z<-.84 ? 1.38 : w.x>1.32 ? .398 : .059,w.z);
+    underCat.visible=!desk || lift<.12;
     underCat.scale.setScalar(1-.4*lift);
     torso.position.y=.215*stand+bob;
     torso.scale.z=1-.27*stand;
@@ -478,19 +567,22 @@ async function buildRoom(canvas) {
     const yawn=stretch**2*(3-2*stretch);
     const curl=(T.MathUtils.smoothstep(phase,5,7)-T.MathUtils.smoothstep(phase,16,19))*(1-stand);
     head.position.set(neck.x-.2*stand,neck.y+yawn*.14+.33*stand+bob,neck.z-.16*stand);
-    head.rotation.y=-.42*curl-1.08*stand;
+    const targetGaze=stand<.1 ? attention : 0;
+    const tracking=Math.abs(gaze-targetGaze)>.005;
+    gaze=tracking ? gaze+(targetGaze-gaze)*.24 : targetGaze;
+    head.rotation.y=-.42*curl-1.08*stand+.46*gaze;
     head.rotation.x=-.29*yawn;
     mouth.visible=yawn>.08;
     mouth.scale.y=.06*yawn;
     cat.rotation.y=w.rot+.38*curl;
     cat.scale.z=1-.18*curl;
     // Blink while awake; twitch an ear now and then.
-    const alert=awake || stand>.1;
+    const alert=awake || stand>.1 || Math.abs(gaze)>.06;
     const blink=alert && (seconds%3.7)<.12;
     for(const eye of eyes) eye.scale.set(alert ? .51 : 1,blink ? .2 : alert ? 3.2 : 1,1);
     const twitch=(seconds%5.3)<.25;
     ears[1].rotation.z=twitch?.22*Math.sin(seconds*40):0;
-    return trip || flick>0 || awake || twitch || (phase>=3.7 && phase<=7) || (phase>=16 && phase<=19);
+    return desk || trip || tracking || flick>0 || alert || twitch || (phase>=3.7 && phase<=7) || (phase>=16 && phase<=19);
   }
   plant(2.59,0,-.38,.81,cream);
   batchFixtures(scene);
@@ -508,14 +600,18 @@ async function buildRoom(canvas) {
     sun.intensity=(night?1.24:dusk?2.3:3.05)*(weather==='clear'?1:.62);
     sun.position.y=dusk?3:6;
     light.intensity=night?3.8:dusk?2:0;
+    monitorGlow.intensity=night ? 1.1 : dusk ? .53 : .12;
+    dust.visible=!night && weather==='clear';
     windowMaterial.map.dispose();
-    windowMaterial.map=landscape(period,weather);
+    sky=landscape(period,weather);
+    windowMaterial.map=sky.texture;
+    moveSky(0);
     view.material.map=windowMaterial.map;
     bulb.material.color.set(night||dusk?0xffed80:cream);
     renderer.shadowMap.needsUpdate=true;
   }
   moveCat(0);
-  return {renderer,scene,camera,setLight,hands,torso,moveCat,setAwake:v=>{awake=v;}};
+  return {renderer,scene,camera,setLight,hands,torso,moveCat,moveSky,lookAtPointer,updateCalendar,setAwake:v=>{awake=v;}};
 }
 
 // Keep a clear lane for each label as the camera turns.
@@ -549,7 +645,7 @@ export function labelPositions(points,width,height) {
 
 export async function mountRoom(stage,effect) {
   const canvas = stage.querySelector('canvas');
-  const {renderer,scene,camera,setLight,hands,torso,moveCat,setAwake} = await buildRoom(canvas);
+  const {renderer,scene,camera,setLight,hands,torso,moveCat,moveSky,lookAtPointer,updateCalendar,setAwake} = await buildRoom(canvas);
   const locations = {
     cat: new T.Vector3(1.89,.65,1.22),
     chair: new T.Vector3(.08,1.62,.45),
@@ -572,7 +668,7 @@ export async function mountRoom(stage,effect) {
   const explore=document.querySelector('#explore');
   let exploring=false;
   const povCam=new T.PerspectiveCamera(55,1,.05,60);
-  let pov=false;
+  let pov=false, switching=false;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let running, elapsed=0, last=0, timer, moving=false;
   function render(now) {
@@ -584,7 +680,6 @@ export async function mountRoom(stage,effect) {
       povCam.lookAt(.29,2.05,-1.8);
       povCam.updateProjectionMatrix();
       renderer.render(scene,povCam);
-      if(running) request();
       return;
     }
     const dt=Math.min(40,now-previousFrame);
@@ -684,7 +779,8 @@ export async function mountRoom(stage,effect) {
   stage.onfocusin=e=>{
     if (e.target.matches('.spot:focus-visible')) highlight(e.target.id);
   };
-  stage.onfocusout=stage.onpointerleave=()=>highlight();
+  stage.onfocusout=()=>highlight();
+  stage.onpointerleave=()=>{lookAtPointer(0);highlight();};
   if (matchMedia('(hover: none)').matches && !reduced.matches) {
     let seen=false;
     try { seen=sessionStorage.getItem('room-tour')==='seen'; } catch {}
@@ -709,13 +805,20 @@ export async function mountRoom(stage,effect) {
       timeout=setTimeout(next,600);
     }
   }
-  // Only the cat needs occasional redraws. Steam is animated by CSS.
+  let lastSkyFrame=0;
   function animate() {
     const now=performance.now();
-    elapsed+=Math.min(.2,(now-last)/1000);
+    const dt=Math.min(.2,(now-last)/1000);
     last=now;
+    if (pov || document.querySelector('dialog[open]') || renderer.getContext().isContextLost()) return;
+    elapsed+=dt;
     const changed=moveCat(elapsed);
-    if (changed || moving) request();
+    const skyDue=now-lastSkyFrame>=120;
+    if (skyDue) {
+      moveSky(elapsed);
+      lastSkyFrame=now;
+    }
+    if (skyDue || changed || moving) request();
     moving=changed;
   }
   function setMotion(on) {
@@ -751,6 +854,7 @@ export async function mountRoom(stage,effect) {
   };
   const clock = document.querySelector('time');
   function syncClock() {
+    updateCalendar();
     handAngles(clock.textContent).forEach((angle,i)=>{hands[i].rotation.z=angle;});
     request();
   }
@@ -855,6 +959,9 @@ export async function mountRoom(stage,effect) {
     }
     if (!pointer) {
       if (e.pointerType==='mouse') {
+        const bounds=cat.getBoundingClientRect();
+        const dx=e.clientX-bounds.left-22,dy=e.clientY-bounds.top-22;
+        lookAtPointer(Math.hypot(dx,dy)<size*.23 ? dx/(size*.16) : 0);
         const action=e.target.closest('.spot')?.id || hit(e);
         stage.style.cursor=action?'pointer':'';
         highlight(action);
@@ -921,26 +1028,30 @@ export async function mountRoom(stage,effect) {
     request();
   };
   function enterPOV(done){
-    if(pov) return;
+    if(pov || switching) return;
+    switching=true;
     effect('sit');
     canvas.style.opacity='0';
     setTimeout(()=>{
       pov=true;
+      switching=false;
       document.body.classList.add('pov');
       request();
       canvas.style.opacity='1';
       done?.();
-    },180);
+    },reduced.matches ? 0 : 180);
   }
   function exitPOV(){
-    if(!pov) return;
+    if(!pov || switching) return;
+    switching=true;
     canvas.style.opacity='0';
     setTimeout(()=>{
       pov=false;
+      switching=false;
       document.body.classList.remove('pov');
       request();
       canvas.style.opacity='1';
-    },180);
+    },reduced.matches ? 0 : 180);
   }
   return {
     redraw:(period,weather)=>{setLight(period,weather);request();},

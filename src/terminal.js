@@ -28,8 +28,7 @@ export function mountTerminal(dialog, { commands, welcome, unknown }) {
     history.push(line);
     hi = history.length;
     const { cmd, arg } = parseCommand(line);
-    const fn = commands[cmd];
-    if (fn) fn(arg, print);
+    if (Object.hasOwn(commands,cmd)) commands[cmd](arg, print);
     else print(unknown, 'err');
   };
   input.onkeydown = e => {
