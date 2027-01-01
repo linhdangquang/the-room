@@ -1,5 +1,9 @@
 import { skyAt, weatherDetails } from './hanoi.js';
 import { setupRadio } from './radio.js';
+import { mountTerminal } from './terminal.js';
+import { copy } from './i18n.js';
+
+const t = copy[document.documentElement.lang === 'vi' ? 'vi' : 'en'];
 
 const stage = document.querySelector('#stage');
 const modes = document.querySelectorAll('#light button');
@@ -116,10 +120,11 @@ updateTime();
 updateWeather();
 setInterval(updateTime, 10000);
 setInterval(updateWeather, refreshInterval);
-const effect=setupRadio();
+const radio=setupRadio();
+const effect=radio.effect;
 document.addEventListener('click',event=>{
   const control=event.target.closest('a,button');
-  if (!control || control.matches('#in,#out,#reset,.close')) return;
+  if (!control || control.matches('#in,#out,#reset,.close,#chair,#stand')) return;
   if (control.matches('[href="#about"]')) effect('paper');
   else if (control.matches('#lamp,[data-mode]')) effect('switch');
   else if (control.id==='cat') effect('cat');
@@ -128,10 +133,49 @@ document.addEventListener('click',event=>{
 });
 about.addEventListener('close',()=>effect('paper'));
 forecast.addEventListener('close',()=>effect('tap'));
+
+// POV terminal: sit at the desk and drive the room with commands.
+let room;
+const terminal=document.querySelector('#terminal');
+const openUrl=url=>window.open(url,'_blank','noopener');
+const commands={
+  help:(arg,print)=>print(Object.entries(t.termCommands).map(([k,v])=>k.padEnd(9)+v).join('\n'),'dim'),
+  about:(arg,print)=>print(about.querySelector('p').textContent),
+  github:(arg,print)=>{print('github.com/linhdangquang');openUrl('https://github.com/linhdangquang');},
+  linkedin:(arg,print)=>{print('linkedin.com/in/linhdangquang');openUrl('https://www.linkedin.com/in/linhdangquang/');},
+  weather:(arg,print)=>{
+    if(!conditions) return print(t.offline,'err');
+    const label=JSON.parse(weather.dataset.labels)[conditions.sky];
+    print(`${label} · ${conditions.temperature}°C`);
+    print(`${t.humidity} ${Math.round(conditions.humidity)}% · ${t.wind} ${Math.round(conditions.wind)} km/h`,'dim');
+    print(`${t.sunrise} ${conditions.sunrise} · ${t.sunset} ${conditions.sunset}`,'dim');
+  },
+  radio:(arg,print)=>{
+    if(arg==='off'){radio.stop();return print('radio off','dim');}
+    if(radio.stations.includes(arg)){radio.play(arg);return print('radio '+arg,'dim');}
+    print('radio <'+radio.stations.join('|')+'|off>','err');
+  },
+  light:(arg,print)=>{
+    if(['day','night','auto'].includes(arg)){chooseMode(arg);return print('light '+arg,'dim');}
+    print('light <day|night|auto>','err');
+  },
+  pet:(arg,print)=>{document.querySelector('#cat').click();print('♥');},
+  date:(arg,print)=>print(clock.textContent+' — '+t.city),
+  whoami:(arg,print)=>print('guest@dqlinh.dev'),
+  clear:(arg,print)=>terminal.querySelector('#term-log').replaceChildren(),
+  exit:()=>terminal.close(),
+  stand:()=>terminal.close(),
+};
+const term=mountTerminal(terminal,{commands,welcome:t.termWelcome,unknown:t.termUnknown});
+document.querySelector('#chair').onclick=()=>room?.enterPOV(()=>{terminal.showModal();term.focus();});
+document.querySelector('#stand').onclick=()=>terminal.close();
+terminal.addEventListener('close',()=>room?.exitPOV());
+
 const canvas = document.querySelector('canvas');
 if (canvas.getContext('webgl2',{alpha:true,antialias:true})) {
-  import('./room.js').then(({mountRoom})=>mountRoom(stage,effect)).then(update => {
-    redraw = update;
+  import('./room.js').then(({mountRoom})=>mountRoom(stage,effect)).then(api => {
+    room = api;
+    redraw = api.redraw;
     updateLight();
     document.body.classList.add('ready');
   }).catch(error=>console.warn('Using room poster',error));

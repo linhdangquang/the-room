@@ -2,10 +2,21 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { handAngles, labelPositions } from '../src/room.js';
+import { handAngles, labelPositions, catWalk } from '../src/room.js';
+
+test('the cat walk starts and ends on the bed and stays inside the room', () => {
+  const start=catWalk(0), end=catWalk(1), mid=catWalk(.48);
+  assert.ok(Math.abs(start.x-1.95)<1e-6 && Math.abs(start.z-1.12)<1e-6);
+  assert.ok(Math.abs(end.x-1.95)<1e-6 && Math.abs(end.y-.35)<1e-6);
+  assert.ok(Math.abs(mid.x-.55)<1e-6 && mid.y<.1);
+  for(let t=0;t<=1;t+=.05){
+    const p=catWalk(t);
+    assert.ok(p.x>0 && p.x<3 && p.z>0 && p.z<2.5 && p.y>=.05 && p.y<=.4);
+  }
+});
 
 test('Explore separates closely spaced labels on a landscape phone', () => {
-  const points=[{x:306,y:213},{x:318,y:126},{x:232,y:152},{x:277,y:144},{x:350,y:148},{x:213,y:120}];
+  const points=[{x:306,y:213},{x:318,y:126},{x:232,y:152},{x:277,y:144},{x:350,y:148},{x:213,y:120},{x:285,y:180}];
   const labels=labelPositions(points,568,320);
   for (const [i,label] of labels.entries()) {
     assert.ok(label.x>=62 && label.x<=506 && label.y>=65 && label.y<=250);

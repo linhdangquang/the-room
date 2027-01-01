@@ -131,6 +131,20 @@ function batchFixtures(scene) {
   }
 }
 
+// The cat occasionally gets up, scoots to the rug and back. t runs 0..1.
+export function catWalk(t) {
+  const home={x:1.95,y:.35,z:1.12}, rug={x:.55,y:.07,z:.75};
+  const ease=v=>v*v*(3-2*v);
+  const lerp=(a,b,v)=>a+(b-a)*v;
+  let x=home.x,y=home.y,z=home.z,rot=.22,walking=false;
+  if(t<.12){ y=lerp(home.y,rug.y,ease(t/.12)); }
+  else if(t<.42){ const v=ease((t-.12)/.3); x=lerp(home.x,rug.x,v); z=lerp(home.z,rug.z,v); y=rug.y; rot=-.26; walking=true; }
+  else if(t<.55){ x=rug.x; z=rug.z; y=rug.y; rot=-.26; }
+  else if(t<.85){ const v=ease((t-.55)/.3); x=lerp(rug.x,home.x,v); z=lerp(rug.z,home.z,v); y=rug.y; rot=2.88; walking=true; }
+  else { y=lerp(rug.y,home.y,ease((t-.85)/.15)); }
+  return {x,y,z,rot,walking};
+}
+
 async function buildRoom(canvas) {
   const { scene: lamp } = await new GLTFLoader().loadAsync('/lamp.glb');
   const renderer = new T.WebGLRenderer({ canvas,alpha:true,antialias:true });
@@ -371,7 +385,7 @@ async function buildRoom(canvas) {
     rug.scale.z=.8;
   }
   contact(.08,.058,.08,2.25,1.95);
-  const chair=group(.08,0,.14);
+  const chair=group(.08,0,.14,'chair');
   chair.rotation.y=-.44;
   for(let i=0;i<5;i++){
     const a=i*Math.PI*2/5;
@@ -396,8 +410,9 @@ async function buildRoom(canvas) {
   const head=new T.Group();
   cat.add(head);
   ball(-.227,.224,.182,.312,.255,.243,0xf0963f,head);
+  const ears=[];
   for(const x of [-.422,-.067]){
-    put(new T.ConeGeometry(.115,.239,4),0xe88232,x,.44,.168,head);
+    ears.push(put(new T.ConeGeometry(.115,.239,4),0xe88232,x,.44,.168,head));
     ball(x,.055,.32,.125,.07,.121,cream,cat);
   }
   const eyes=[-.347,-.118].map(x=>box(x,.244,.41,.089,.019,.023,ink,.009,head));
@@ -408,13 +423,29 @@ async function buildRoom(canvas) {
   for(let i=0;i<3;i++) ball(.04+i*.143,.446,-.036,.035,.023,.126,0xb65d22,cat);
   const tail = new T.CatmullRomCurve3([[.44,.2,0],[.52,.131,.202],[.37,.08,.32],[.125,.091,.334]].map(v=>new T.Vector3(...v)));
   const tailMesh=put(new T.TubeGeometry(tail,30,.071,12).translate(-.44,-.2,0),0xe77b2b,.44,.2,0,cat);
+  let awake=false;
   function moveCat(seconds) {
     const phase=seconds%24;
+    const cycle=Math.floor(seconds/24);
+    const flick=Math.max(0,Math.sin(seconds*Math.PI/4));
+    tailMesh.rotation.z=-.55*Math.sin(seconds*3)*flick**3;
+    // Every third cycle the cat gets up and scoots to the rug and back.
+    if(cycle%3===2 && phase>=8 && phase<20){
+      const w=catWalk((phase-8)/12);
+      cat.position.set(w.x,w.y,w.z);
+      cat.rotation.y=w.rot;
+      cat.scale.z=1;
+      head.position.y=0; head.rotation.set(0,0,0);
+      mouth.visible=false;
+      for(const eye of eyes) eye.scale.set(.51,3.2,1);
+      const bob=w.walking?Math.abs(Math.sin(seconds*9))*.03:0;
+      cat.position.y+=bob;
+      return true;
+    }
+    cat.position.set(1.95,.35,1.12);
     const stretch=Math.max(0,1-Math.abs(phase-5)/1.3);
     const yawn=stretch**2*(3-2*stretch);
     const curl=T.MathUtils.smoothstep(phase,5,7)-T.MathUtils.smoothstep(phase,16,19);
-    const flick=Math.max(0,Math.sin(seconds*Math.PI/4));
-    tailMesh.rotation.z=-.55*Math.sin(seconds*3)*flick**3;
     head.position.y=yawn*.14;
     head.rotation.y=-.42*curl;
     head.rotation.x=-.29*yawn;
@@ -422,7 +453,12 @@ async function buildRoom(canvas) {
     mouth.scale.y=.06*yawn;
     cat.rotation.y=.22+.38*curl;
     cat.scale.z=1-.18*curl;
-    return flick>0 || (phase>=3.7 && phase<=7) || (phase>=16 && phase<=19);
+    // Blink while awake; twitch an ear now and then.
+    const blink=awake && (seconds%3.7)<.12;
+    for(const eye of eyes) eye.scale.set(awake?.51:1,blink?.2:awake?3.2:1,1);
+    const twitch=(seconds%5.3)<.25;
+    ears[1].rotation.z=twitch?.22*Math.sin(seconds*40):0;
+    return flick>0 || awake || twitch || (phase>=3.7 && phase<=7) || (phase>=16 && phase<=19);
   }
   plant(2.59,0,-.38,.81,cream);
   batchFixtures(scene);
@@ -446,7 +482,7 @@ async function buildRoom(canvas) {
     bulb.material.color.set(night||dusk?0xffed80:cream);
     renderer.shadowMap.needsUpdate=true;
   }
-  return {renderer,scene,camera,setLight,hands,eyes,moveCat};
+  return {renderer,scene,camera,setLight,hands,eyes,moveCat,setAwake:v=>{awake=v;}};
 }
 
 // Keep a clear lane for each label as the camera turns.
@@ -480,9 +516,10 @@ export function labelPositions(points,width,height) {
 
 export async function mountRoom(stage,effect) {
   const canvas = stage.querySelector('canvas');
-  const {renderer,scene,camera,setLight,hands,eyes,moveCat} = await buildRoom(canvas);
+  const {renderer,scene,camera,setLight,hands,eyes,moveCat,setAwake} = await buildRoom(canvas);
   const locations = {
     cat: new T.Vector3(1.89,.65,1.22),
+    chair: new T.Vector3(.08,1.62,.45),
     github: new T.Vector3(.29,2.13,-1.78),
     radio: new T.Vector3(-2.22,1.47,.3),
     steam: new T.Vector3(1.8,1.57,-1.102),
@@ -501,10 +538,22 @@ export async function mountRoom(stage,effect) {
   const motion=document.querySelector('#motion');
   const explore=document.querySelector('#explore');
   let exploring=false;
+  const povCam=new T.PerspectiveCamera(55,1,.05,60);
+  let pov=false;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let running, elapsed=0, last=0, timer, moving=false;
   function render(now) {
     frame=0;
+    if(pov){
+      povCam.aspect=stage.clientWidth/stage.clientHeight;
+      const sway=running?Math.sin(now*.0004)*.012:0;
+      povCam.position.set(.12+sway,1.58,.66);
+      povCam.lookAt(.29,2.05,-1.8);
+      povCam.updateProjectionMatrix();
+      renderer.render(scene,povCam);
+      if(running) request();
+      return;
+    }
     const dt=Math.min(40,now-previousFrame);
     previousFrame=now;
     const ease=reduced.matches || pointer?.moved || touches.size>1 ? 1 : 1-Math.exp(-dt/62);
@@ -606,7 +655,7 @@ export async function mountRoom(stage,effect) {
     let seen=false;
     try { seen=sessionStorage.getItem('room-tour')==='seen'; } catch {}
     if (!seen) {
-      const tour=['github','notebook','radio','lamp','window','cat'];
+      const tour=['github','notebook','radio','lamp','window','chair','cat'];
       const events=new AbortController();
       let timeout;
       function endTour() {
@@ -649,15 +698,20 @@ export async function mountRoom(stage,effect) {
   document.addEventListener('visibilitychange',()=>setMotion(running));
   setMotion(!reduced.matches);
   const cat = document.querySelector('#cat');
-  let nap;
+  let nap, pets=0, petWindow=0;
   function pet(awake) {
     cat.classList.toggle('happy',awake);
+    setAwake(awake);
     for (const eye of eyes) eye.scale.set(awake ? .51 : 1,awake ? 3.2 : 1,1);
     request();
   }
   cat.onclick = () => {
     clearTimeout(nap);
     pet(true);
+    const now=performance.now();
+    pets = now-petWindow<5000 ? pets+1 : 1;
+    petWindow=now;
+    if(pets>=3){ effect('purr'); pets=0; }
     nap = setTimeout(()=>pet(false),1400);
   };
   const clock = document.querySelector('time');
@@ -694,7 +748,7 @@ export async function mountRoom(stage,effect) {
   }
   const pageZoomed=()=>window.visualViewport?.scale>1;
   stage.addEventListener('wheel',e=>{
-    if(e.ctrlKey || e.metaKey || pageZoomed()) return;
+    if(e.ctrlKey || e.metaKey || pageZoomed() || pov) return;
     e.preventDefault();
     zoomAt(targetZoom*Math.exp(-e.deltaY*(e.deltaMode ? .05 : .0015)),e.clientX,e.clientY);
   },{passive:false});
@@ -735,7 +789,7 @@ export async function mountRoom(stage,effect) {
   window.addEventListener('blur',clearGesture);
   syncViewport();
   stage.onpointerdown=e=>{
-    if (e.button!==0 || pageZoomed()) return;
+    if (e.button!==0 || pageZoomed() || pov) return;
     highlight();
     if (e.pointerType==='touch') {
       touches.set(e.pointerId,e);
@@ -751,7 +805,7 @@ export async function mountRoom(stage,effect) {
     pointer={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,elevation,moved:false,pan:e.shiftKey && targetZoom>1};
   };
   stage.onpointermove=e=>{
-    if (pageZoomed()) return;
+    if (pageZoomed() || pov) return;
     const previous=touches.get(e.pointerId);
     if (previous) touches.set(e.pointerId,e);
     if (previous && touches.size===2) {
@@ -831,5 +885,30 @@ export async function mountRoom(stage,effect) {
     document.body.classList.add('ready');
     request();
   };
-  return (period,weather)=>{setLight(period,weather);request();};
+  function enterPOV(done){
+    if(pov) return;
+    effect('sit');
+    canvas.style.opacity='0';
+    setTimeout(()=>{
+      pov=true;
+      document.body.classList.add('pov');
+      request();
+      canvas.style.opacity='1';
+      done?.();
+    },180);
+  }
+  function exitPOV(){
+    if(!pov) return;
+    canvas.style.opacity='0';
+    setTimeout(()=>{
+      pov=false;
+      document.body.classList.remove('pov');
+      request();
+      canvas.style.opacity='1';
+    },180);
+  }
+  return {
+    redraw:(period,weather)=>{setLight(period,weather);request();},
+    enterPOV, exitPOV, isPOV:()=>pov,
+  };
 }

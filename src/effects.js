@@ -9,6 +9,8 @@ const effects = {
   reset:  [.16, 740, 175, .12],
   tune:   [.085, 960, 420, .13],
   cat:    [.52, 0, 0, .15],
+  sit:    [.3, 0, 0, .2],
+  purr:   [.95, 0, 0, .14],
 };
 
 export function renderEffect(name, rate) {
@@ -26,6 +28,11 @@ export function renderEffect(name, rate) {
       phase += 2 * Math.PI * pitch / rate;
       const voice = Math.sin(phase) + .34 * Math.sin(phase * 2) + .13 * Math.sin(phase * 3);
       value = voice * Math.sin(Math.PI * u) * (.78 + .08 * Math.sin(147 * t));
+    } else if (name === 'purr') {
+      phase += 2 * Math.PI * 70 / rate;
+      value = (Math.sin(phase) + .4 * Math.sin(phase * 2)) * (.55 + .45 * Math.sin(2 * Math.PI * 26 * t)) * Math.sin(Math.PI * u) * .5 + noise * .06 * Math.sin(Math.PI * u);
+    } else if (name === 'sit') {
+      value = noise * Math.sin(Math.PI * u) * (.4 + .6 * u);
     } else if (name === 'paper' || name === 'turn') {
       const flutter = .74 + .26 * Math.sin(95 * t);
       value = (noise + .15 * hiss) * Math.sin(Math.PI * u) * flutter;

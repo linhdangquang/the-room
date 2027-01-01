@@ -203,5 +203,10 @@ export function setupRadio() {
   });
   sync();
   start();
-  return effect;
+  return {
+    effect, play,
+    stop: () => { enabled=false; save(); sync(); },
+    current: () => station,
+    stations: [...options].map(b=>b.dataset.station),
+  };
 }
