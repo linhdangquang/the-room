@@ -271,9 +271,12 @@ async function buildRoom(canvas) {
   // End the wall inside the posts so the green and wood faces never share a plane.
   box(0,1.98,-2.55,6.10,4,.17,0x82c4a2,.035);
   const wall=0xd3e5c4;
+  const windowZ=-.68;
   box(-3.04,.64,0,.18,1.32,5.1,wall);
   box(-3.04,3.76,0,.18,.44,5.1,wall);
-  for(const z of [-2,2]) box(-3.04,2.42,z,.18,2.24,1.1,wall);
+  for(const side of [-1,1]){
+    box(-3.04,2.42,side*2+windowZ/2,.18,2.24,1.1-side*windowZ,wall);
+  }
   for(const z of [-2.54,2.54]) box(-3.04,2,z,.23,4.06,.14,oak,.02);
   box(3.05,2,-2.56,.15,4.06,.22,oak,.02);
   box(0,4,-2.55,6.27,.1,.22,honey,.03);
@@ -282,7 +285,7 @@ async function buildRoom(canvas) {
   box(-2.9,.1,0,.08,.2,5,oak,.018);
   let sky=landscape('day');
   const windowMaterial=new T.MeshBasicMaterial({map:sky.texture});
-  const view=put(new T.PlaneGeometry(3.1,2.36),windowMaterial,-3.09,2.42,0);
+  const view=put(new T.PlaneGeometry(3.1,2.36),windowMaterial,-3.09,2.42,windowZ);
   view.rotation.y=Math.PI/2;
   view.castShadow=false;
   view.userData.action='window';
@@ -292,6 +295,7 @@ async function buildRoom(canvas) {
   const dust=new T.Points(dustGeometry,new T.PointsMaterial({
     color:0xffefbb,size:2,sizeAttenuation:false,transparent:true,opacity:.42,depthWrite:false,
   }));
+  dust.position.z=windowZ;
   dust.frustumCulled=false;
   scene.add(dust);
   function moveSky(seconds) {
@@ -303,13 +307,14 @@ async function buildRoom(canvas) {
     }
     dustPositions.needsUpdate=true;
   }
-  for(const z of [-1.47,0,1.47]) box(-2.96,2.42,z,.18,2.36,.105,cream,.018);
-  for(const y of [1.3,2.48,3.55]) box(-2.96,y,0,.18,.09,3.05,cream,.015);
-  box(-2.84,1.29,0,.51,.105,3.25,honey,.025);
-  box(-2.86,3.62,0,.26,.17,3.29,oak,.035);
-  for(let i=0;i<4;i++) box(-2.84,3.49-i*.087,0,.17,.035,3.1,cream,.01).rotation.z=.37;
-  rod([-2.76,3.6,1.53],[-2.76,2.81,1.53],.009,walnut);
-  ball(-2.76,2.79,1.53,.036,.064,.036,oak);
+  const frame=group(0,0,windowZ);
+  for(const z of [-1.47,0,1.47]) box(-2.96,2.42,z,.18,2.36,.105,cream,.018,frame);
+  for(const y of [1.3,2.48,3.55]) box(-2.96,y,0,.18,.09,3.05,cream,.015,frame);
+  box(-2.84,1.29,-.1,.51,.105,3.04,honey,.025,frame);
+  box(-2.86,3.62,0,.26,.17,3.29,oak,.035,frame);
+  for(let i=0;i<4;i++) box(-2.84,3.49-i*.087,0,.17,.035,3.1,cream,.01,frame).rotation.z=.37;
+  rod([-2.76,3.6,1.53],[-2.76,2.81,1.53],.009,walnut,frame);
+  ball(-2.76,2.79,1.53,.036,.064,.036,oak,frame);
 
   function plant(x,y,z,s,pot) {
     const g=group(x,y,z);
@@ -327,26 +332,36 @@ async function buildRoom(canvas) {
     }
     contact(x,y+.005,z,s*.8,s*.72);
   }
-  plant(-2.78,1.35,.97,.54,cream);
-  plant(-2.72,1.35,-.89,.43,jade);
+  plant(-2.78,1.35,.13,.52,cream);
+  plant(-2.72,1.35,-1.91,.43,jade);
   const parts={group,box,rod,ball,cyl,put,contact};
-  const {swim,feed}=addAquarium(parts);
   const decorate=addSeasonalDecor(parts);
 
-  // The low bookcase under the window.
-  for(const y of [.15,.99]) box(-2.5,y,-.24,.8,.12,2.82,oak,.035);
-  for(const z of [-1.58,-.71,.24,1.1]) box(-2.5,.56,z,.78,.8,.085,honey,.01);
+  // One continuous sideboard: open shelves by the desk, closed storage under the tank.
+  const top=1.05;
+  const {swim,feed,target:fishTarget}=addAquarium(parts,-2.37,top,1.53);
+  for(const y of [.15,top-.06]) box(-2.39,y,.08,1.02,.12,4.58,oak,.035);
+  for(const z of [-2.14,-1.24,-.34,.67,2.3]) box(-2.39,.57,z,.96,.72,.09,honey,.01);
+  box(-2.39,.57,1.49,.91,.72,1.57,walnut,.01);
+  for(const z of [1.1,1.88]){
+    box(-1.91,.57,z,.07,.695,.75,0xc38b54,.022);
+    ball(-1.85,.61,z+(z<1.5 ? .27 : -.27),.041,.041,.041,0x225447);
+  }
   for(let i=0;i<6;i++){
     const h=.44+i%3*.087;
-    box(-2.35,.21+h/2,.36+i*.12,.46,h,.111,colors[i],.013);
-    box(-2.116,.33,.36+i*.12,.012,.036,.1,cream);
+    box(-2.2,.21+h/2,-.18+i*.13,.46,h,.116,colors[i],.013);
+    box(-1.966,.33,-.18+i*.13,.012,.036,.1,cream);
   }
-  box(-2.41,.46,-.23,.64,.48,.76,0xc69c72,.028);
-  box(-2.08,.5,-.23,.015,.125,.3,cream,.01);
-  box(-2.07,.5,-.23,.014,.05,.2,walnut,.008);
-  for(let i=0;i<4;i++) box(-2.4,.27+i*.118,-1.14,.5,.11,.63,colors[i],.018);
+  box(-2.28,.46,-.79,.64,.48,.76,0xc69c72,.028);
+  box(-1.95,.5,-.79,.015,.125,.3,cream,.01);
+  box(-1.94,.5,-.79,.014,.05,.2,walnut,.008);
+  for(let i=0;i<4;i++) box(-2.24,.27+i*.118,-1.69,.5,.11,.63,colors[i],.018);
+  box(-2.73,2.84,1.66,.44,.085,1.27,oak,.02);
+  plant(-2.72,2.89,1.93,.67,cream);
+  for(let i=0;i<9;i++) ball(-2.49,3.04-i*.079,2.04+.06*Math.cos(i*3),.048,.081,.077,moss);
+  for(let i=0;i<3;i++) box(-2.71,2.94+i*.103,1.36,.32,.098,.5,colors[3-i],.012);
   // Tabletop radio.
-  const radio=group(0,0,0,'radio');
+  const radio=group(.16,0,-.52,'radio');
   box(-2.44,1.31,.2,.37,.51,.85,0x286454,.08,radio);
   box(-2.243,1.31,.2,.025,.4,.74,0xffcf8a,.012,radio);
   for(let i=0;i<8;i++) box(-2.22,1.31,.15+i*.05,.022,.29,.022,walnut,.006,radio);
@@ -589,12 +604,13 @@ async function buildRoom(canvas) {
     return desk || trip || tracking || flick>0 || alert || twitch || (phase>=3.7 && phase<=7) || (phase>=16 && phase<=19);
   }
   plant(2.59,0,-.38,.81,cream);
-  contact(-2.49,.006,-.22,1.66,3.9);
+  contact(-2.39,.006,.08,1.64,5.05);
   contact(.29,deskY+.005,-1.91,1.8,.79);
   contact(1.8,deskY+.006,-1.1,.52,.46);
   for(const x of [-1.07,1.6]) contact(x,deskY+.006,-1.93,.8,.67);
   // Soft shafts through the blinds, brightest near the window.
   const shafts=new T.Group();
+  shafts.position.z=windowZ;
   scene.add(shafts);
   const fade=paint(128,128,ctx=>{
     const gradient=ctx.createLinearGradient(0,0,128,0);
@@ -637,7 +653,9 @@ async function buildRoom(canvas) {
     renderer.shadowMap.needsUpdate=true;
   }
   moveCat(0);
-  return {renderer,scene,camera,setLight,hands,torso,moveCat,moveSky,lookAtPointer,updateCalendar,swim,feed,chair,setAwake:v=>{awake=v;}};
+  const windowTarget=view.position.clone().add(new T.Vector3(.12,.24,.52));
+  const radioTarget=radio.localToWorld(new T.Vector3(-2.22,1.47,.3));
+  return {renderer,scene,camera,setLight,hands,torso,moveCat,moveSky,lookAtPointer,updateCalendar,swim,feed,chair,fishTarget,windowTarget,radioTarget,setAwake:v=>{awake=v;}};
 }
 
 // Keep a clear lane for each label as the camera turns.
@@ -671,21 +689,21 @@ export function labelPositions(points,width,height) {
 
 export async function mountRoom(stage,effect) {
   const canvas = stage.querySelector('canvas');
-  const {renderer,scene,camera,setLight,hands,torso,moveCat,moveSky,lookAtPointer,updateCalendar,swim,feed,chair,setAwake} = await buildRoom(canvas);
+  const {renderer,scene,camera,setLight,hands,torso,moveCat,moveSky,lookAtPointer,updateCalendar,swim,feed,chair,fishTarget,windowTarget,radioTarget,setAwake} = await buildRoom(canvas);
   const locations = {
     cat: new T.Vector3(1.89,.65,1.22),
     chair: new T.Vector3(.08,1.62,.45),
     github: new T.Vector3(.29,2.13,-1.78),
-    radio: new T.Vector3(-2.22,1.47,.3),
+    radio: radioTarget,
     steam: new T.Vector3(1.8,1.57,-1.102),
     notebook: new T.Vector3(-1.14,1.47,-1.18),
     lamp: new T.Vector3(1.98,2.15,-1.59),
-    window: new T.Vector3(-2.97,2.66,.52),
+    window: windowTarget,
     'wall-clock': new T.Vector3(2.22,3.14,-2.25),
-    fish: new T.Vector3(-1.96,1.16,1.83),
+    fish: fishTarget,
   };
   const ray = new T.Raycaster();
-  const initial = .61;
+  const initial = .72;
   let yaw=initial, elevation=.51, pointer, frame=0, size=1;
   const offset=new T.Vector2();
   const focus=new T.Vector2();

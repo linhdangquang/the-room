@@ -68,24 +68,26 @@ export function addSeasonalDecor({group,box,rod,ball,cyl,put}) {
   };
 }
 
-export function addAquarium({group,box,ball,put,contact}) {
-  const tank=group(-1.96,0,1.83,'fish');
-  tank.rotation.y=.18;
+export function addAquarium({group,box,ball,put,contact},x,top,z) {
+  const tank=group(x,top-.615,z,'fish');
+  tank.rotation.y=Math.PI/2;
   const teal=0x21524a;
-  box(0,.32,0,1.42,.62,.73,0x93603d,.04,tank);
-  for(const x of [-.335,.335]){
-    box(x,.33,.37,.65,.48,.038,0xbf8755,.018,tank);
-    ball(x*.42,.4,.42,.036,.036,.036,teal,tank);
+  contact(x,top+.004,z,1.16,1.95);
+  box(0,.66,0,1.53,.09,.85,teal,.024,tank);
+  for(const edge of [-1,1]) {
+    box(0,1.55,edge*.39,1.5,.054,.054,teal,.01,tank);
+    box(edge*.723,1.55,0,.054,.054,.74,teal,.01,tank);
   }
-  contact(-1.96,.009,1.83,2.5,1.35);
-  for(const y of [.66,1.56]) box(0,y,0,1.53,.09,.85,teal,.024,tank);
   box(0,.755,0,1.43,.11,.77,0xe5bc74,.03,tank);
-  const water=new T.MeshBasicMaterial({color:0x56e0da,transparent:true,opacity:.26,depthWrite:false});
+  const water=new T.MeshBasicMaterial({color:0x48d6db,transparent:true,opacity:.32,depthWrite:false});
   const back=new T.MeshBasicMaterial({color:0x21606b});
   box(0,1.12,-.385,1.43,.81,.025,back,0,tank);
-  const glass=box(0,1.13,0,1.46,.81,.8,water,.025,tank);
+  const glass=box(0,1.10,0,1.46,.78,.8,water,.025,tank);
   glass.castShadow=false;
-  box(0,1.48,0,1.42,.017,.76,new T.MeshBasicMaterial({color:0xa9fdf2}),0,tank).castShadow=false;
+  const reflection=new T.MeshBasicMaterial({color:0xc3fff4});
+  for (const [x,z,length] of [[-.42,.19,.32],[-.29,.25,.15],[.28,-.24,.27]]) {
+    box(x,1.495,z,length,.008,.018,reflection,0,tank).castShadow=false;
+  }
   for(let i=0;i<10;i++) {
     const x=(i%2?1:-1)*(.41+i%5*.05), h=.09+.035*(i%5);
     ball(x,.82+h*.7,-.22,.061,h,.039,i%2?0x78cd6c:0x41977a,tank).rotation.z=.35*Math.sin(i);
@@ -127,5 +129,6 @@ export function addAquarium({group,box,ball,put,contact}) {
     });
   }
   swim(0);
-  return {swim,feed:seconds=>{fed=seconds;swim(seconds);}};
+  const target=tank.localToWorld(new T.Vector3(0,1.13,.4));
+  return {target,swim,feed:seconds=>{fed=seconds;swim(seconds);}};
 }
