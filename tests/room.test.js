@@ -8,11 +8,17 @@ test('the cat walk starts and ends on the bed and stays inside the room', () => 
   const start=catWalk(0), end=catWalk(1), mid=catWalk(.48);
   assert.ok(Math.abs(start.x-1.95)<1e-6 && Math.abs(start.z-1.12)<1e-6);
   assert.ok(Math.abs(end.x-1.95)<1e-6 && Math.abs(end.y-.35)<1e-6);
-  assert.ok(Math.abs(mid.x-.55)<1e-6 && mid.y<.1);
-  for(let t=0;t<=1;t+=.05){
-    const p=catWalk(t);
-    assert.ok(p.x>0 && p.x<3 && p.z>0 && p.z<2.5 && p.y>=.05 && p.y<=.4);
+  assert.ok(mid.x<.55 && mid.z>1.2 && mid.y<.1);
+  let prev=start;
+  for(let i=1;i<=300;i++){
+    const p=catWalk(i/300);
+    assert.ok(p.x>0 && p.x<3 && p.z>0 && p.z<2.5 && p.y>=.05 && p.y<=.4+.39*p.lift);
+    if (p.x>1.24) assert.ok(p.y>=.35, 'paws must clear the cushion');
+    assert.ok(Math.abs(p.rot-prev.rot)<.21,'no abrupt rotation');
+    assert.ok(Math.hypot(p.x-prev.x,p.y-prev.y,p.z-prev.z)<.1,'no teleporting');
+    prev=p;
   }
+  assert.ok(Math.abs(end.rot-start.rot-2*Math.PI)<1e-6);
 });
 
 test('Explore separates closely spaced labels on a landscape phone', () => {

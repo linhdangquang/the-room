@@ -15,7 +15,7 @@ wordmark opens the About dialog and its profile links even without WebGL.
 - **Lighting:** Use the lamp to switch between day and night. Automatic mode uses twilight lighting within an hour of Hanoi sunrise and sunset. If those times are unavailable it uses 06:00 and 18:00. The selected mode persists across language changes during the session.
 - **Weather:** Select the window or temperature to see Hanoi conditions, humidity, wind, sunrise and sunset from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Weather updates every 15 minutes while the page is visible. If the connection drops, the room still follows Hanoi time and the window offers a retry button.
 - **Radio:** By default, the radio tries to play rain at 20% volume on page load. If the browser blocks autoplay, playback waits for the first interaction. Use the speaker button to turn sound on or off. Select the station name or the radio to adjust the volume or choose rain, birds, café, or generative music (lofi, ambient, synthwave, acoustic). The browser remembers the station, volume, and on/off setting on this device when local storage is available.
-- **Motion:** The pause button controls the coffee steam and the cat. The cat flicks its tail, yawns, blinks, twitches an ear, occasionally scoots to the rug and back, and purrs after three quick pets. These animations pause automatically when the device requests reduced motion.
+- **Motion:** The pause button controls the coffee steam and the cat. The cat flicks its tail, yawns, blinks, twitches an ear, occasionally hops off the cushion for a walk on the rug, and purrs after three quick pets. Its tap target follows it. These animations pause automatically when the device requests reduced motion.
 
 ## Development and deployment
 

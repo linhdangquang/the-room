@@ -131,18 +131,21 @@ function batchFixtures(scene) {
   }
 }
 
-// The cat occasionally gets up, scoots to the rug and back. t runs 0..1.
+// One trip in local time. Clear the cushion before lowering the paws.
 export function catWalk(t) {
-  const home={x:1.95,y:.35,z:1.12}, rug={x:.55,y:.07,z:.75};
-  const ease=v=>v*v*(3-2*v);
-  const lerp=(a,b,v)=>a+(b-a)*v;
-  let x=home.x,y=home.y,z=home.z,rot=.22,walking=false;
-  if(t<.12){ y=lerp(home.y,rug.y,ease(t/.12)); }
-  else if(t<.42){ const v=ease((t-.12)/.3); x=lerp(home.x,rug.x,v); z=lerp(home.z,rug.z,v); y=rug.y; rot=-.26; walking=true; }
-  else if(t<.55){ x=rug.x; z=rug.z; y=rug.y; rot=-.26; }
-  else if(t<.85){ const v=ease((t-.55)/.3); x=lerp(rug.x,home.x,v); z=lerp(rug.z,home.z,v); y=rug.y; rot=2.88; walking=true; }
-  else { y=lerp(rug.y,home.y,ease((t-.85)/.15)); }
-  return {x,y,z,rot,walking};
+  const ramp=(a,b)=>T.MathUtils.smoothstep(t,a,b);
+  const stand=ramp(0,.09)-ramp(.91,1);
+  const hop=ramp(.12,.21)-ramp(.79,.88);
+  const stride=ramp(.21,.42)-ramp(.58,.79);
+  const distance=1.09*hop+.63*stride;
+  const turn=ramp(.44,.56)+ramp(.88,.96);
+  const steps=4*(ramp(.21,.42)+ramp(.58,.79))+4*turn;
+  return {
+    x:1.95-distance, z:1.12+.22*distance,
+    y:.35+.035*stand-.32*hop+.39*Math.sin(Math.PI*hop),
+    rot:.22+Math.PI*turn, stand, steps,
+    lift:Math.sin(Math.PI*hop),
+  };
 }
 
 async function buildRoom(canvas) {
@@ -406,59 +409,88 @@ async function buildRoom(canvas) {
   ball(1.96,.25,1.12,.77,.142,.59,0xf6d495);
   const cat=group(1.95,.35,1.12,'cat');
   cat.rotation.y=.22;
-  ball(.093,.211,-.055,.511,.259,.374,0xe68837,cat);
+  const torso=new T.Group();
+  cat.add(torso);
+  ball(.093,.211,-.055,.511,.259,.374,0xe68837,torso);
   const head=new T.Group();
   cat.add(head);
   ball(-.227,.224,.182,.312,.255,.243,0xf0963f,head);
   const ears=[];
   for(const x of [-.422,-.067]){
     ears.push(put(new T.ConeGeometry(.115,.239,4),0xe88232,x,.44,.168,head));
-    ball(x,.055,.32,.125,.07,.121,cream,cat);
   }
   const eyes=[-.347,-.118].map(x=>box(x,.244,.41,.089,.019,.023,ink,.009,head));
   ball(-.23,.188,.413,.034,.022,.017,walnut,head);
   const mouth=ball(-.23,.127,.408,.047,.06,.014,0x73382d,head);
   mouth.visible=false;
   mouth.castShadow=false;
-  for(let i=0;i<3;i++) ball(.04+i*.143,.446,-.036,.035,.023,.126,0xb65d22,cat);
+  // Rotate the face around its own centre, not the origin of the entire cat.
+  const neck=new T.Vector3(-.227,.224,.182);
+  for(const part of head.children) part.position.sub(neck);
+  head.position.copy(neck);
+  for(let i=0;i<3;i++) ball(.04+i*.143,.446,-.036,.035,.023,.126,0xb65d22,torso);
+  const legs=[];
+  for (const fore of [-1,1]) for (const side of [-1,1]) {
+    const leg=new T.Group();
+    cat.add(leg);
+    const shin=ball(0,.17,0,.08,.18,.078,0xeb8d38,leg);
+    const paw=ball(-.026,.055,0,.105,.061,.084,cream,leg);
+    legs.push({leg,shin,paw,fore,side});
+  }
   const tail = new T.CatmullRomCurve3([[.44,.2,0],[.52,.131,.202],[.37,.08,.32],[.125,.091,.334]].map(v=>new T.Vector3(...v)));
-  const tailMesh=put(new T.TubeGeometry(tail,30,.071,12).translate(-.44,-.2,0),0xe77b2b,.44,.2,0,cat);
+  const tailMesh=put(new T.TubeGeometry(tail,30,.071,12).translate(-.44,-.2,0),0xe77b2b,.44,.2,0,torso);
+  ball(-.315,-.109,.334,.071,.071,.071,0xe77b2b,tailMesh);
+  // A contact shadow follows the cat without baking its silhouette onto the bed.
+  cat.traverse(part=>{part.castShadow=false;});
+  const underCat=put(new T.PlaneGeometry(1.5,1),shadow,1.95,.398,1.12);
+  underCat.castShadow=false;
+  underCat.rotation.x=-Math.PI/2;
   let awake=false;
   function moveCat(seconds) {
     const phase=seconds%24;
     const cycle=Math.floor(seconds/24);
+    const trip=cycle%3===2 && phase>=8 && phase<20;
+    const w=catWalk(trip ? (phase-8)/12 : 0);
+    const {stand,steps,lift}=w;
     const flick=Math.max(0,Math.sin(seconds*Math.PI/4));
-    tailMesh.rotation.z=-.55*Math.sin(seconds*3)*flick**3;
-    // Every third cycle the cat gets up and scoots to the rug and back.
-    if(cycle%3===2 && phase>=8 && phase<20){
-      const w=catWalk((phase-8)/12);
-      cat.position.set(w.x,w.y,w.z);
-      cat.rotation.y=w.rot;
-      cat.scale.z=1;
-      head.position.y=0; head.rotation.set(0,0,0);
-      mouth.visible=false;
-      for(const eye of eyes) eye.scale.set(.51,3.2,1);
-      const bob=w.walking?Math.abs(Math.sin(seconds*9))*.03:0;
-      cat.position.y+=bob;
-      return true;
+    const step=Math.sin(steps*Math.PI);
+    const bob=Math.abs(step)*.026;
+    cat.position.set(w.x,w.y,w.z);
+    underCat.position.set(w.x,w.x>1.32 ? .398 : .059,w.z);
+    underCat.scale.setScalar(1-.4*lift);
+    torso.position.y=.215*stand+bob;
+    torso.scale.z=1-.27*stand;
+    tailMesh.rotation.set(-1.32*stand,1.48*stand,-.41*Math.sin(seconds*3)*flick**3);
+    for(const {leg,shin,paw,fore,side} of legs) {
+      const swing=fore*side*step;
+      const reach=fore*side*Math.cos(steps*Math.PI)*Math.sin(Math.PI*(steps%4)/4);
+      const tucked=fore<0 ? -.227+side*.177 : .24;
+      leg.position.set(
+        T.MathUtils.lerp(tucked,.06+fore*.285+.115*reach,stand),
+        .092*Math.max(0,swing)+.08*lift,
+        T.MathUtils.lerp(fore<0 ? .32 : -.06,side*.15,stand)
+      );
+      shin.scale.y=.18*stand;
+      shin.visible=stand>.01;
+      paw.visible=fore<0 || stand>.3;
     }
-    cat.position.set(1.95,.35,1.12);
     const stretch=Math.max(0,1-Math.abs(phase-5)/1.3);
     const yawn=stretch**2*(3-2*stretch);
-    const curl=T.MathUtils.smoothstep(phase,5,7)-T.MathUtils.smoothstep(phase,16,19);
-    head.position.y=yawn*.14;
-    head.rotation.y=-.42*curl;
+    const curl=(T.MathUtils.smoothstep(phase,5,7)-T.MathUtils.smoothstep(phase,16,19))*(1-stand);
+    head.position.set(neck.x-.2*stand,neck.y+yawn*.14+.33*stand+bob,neck.z-.16*stand);
+    head.rotation.y=-.42*curl-1.08*stand;
     head.rotation.x=-.29*yawn;
     mouth.visible=yawn>.08;
     mouth.scale.y=.06*yawn;
-    cat.rotation.y=.22+.38*curl;
+    cat.rotation.y=w.rot+.38*curl;
     cat.scale.z=1-.18*curl;
     // Blink while awake; twitch an ear now and then.
-    const blink=awake && (seconds%3.7)<.12;
-    for(const eye of eyes) eye.scale.set(awake?.51:1,blink?.2:awake?3.2:1,1);
+    const alert=awake || stand>.1;
+    const blink=alert && (seconds%3.7)<.12;
+    for(const eye of eyes) eye.scale.set(alert ? .51 : 1,blink ? .2 : alert ? 3.2 : 1,1);
     const twitch=(seconds%5.3)<.25;
     ears[1].rotation.z=twitch?.22*Math.sin(seconds*40):0;
-    return flick>0 || awake || twitch || (phase>=3.7 && phase<=7) || (phase>=16 && phase<=19);
+    return trip || flick>0 || awake || twitch || (phase>=3.7 && phase<=7) || (phase>=16 && phase<=19);
   }
   plant(2.59,0,-.38,.81,cream);
   batchFixtures(scene);
@@ -482,7 +514,8 @@ async function buildRoom(canvas) {
     bulb.material.color.set(night||dusk?0xffed80:cream);
     renderer.shadowMap.needsUpdate=true;
   }
-  return {renderer,scene,camera,setLight,hands,eyes,moveCat,setAwake:v=>{awake=v;}};
+  moveCat(0);
+  return {renderer,scene,camera,setLight,hands,torso,moveCat,setAwake:v=>{awake=v;}};
 }
 
 // Keep a clear lane for each label as the camera turns.
@@ -516,7 +549,7 @@ export function labelPositions(points,width,height) {
 
 export async function mountRoom(stage,effect) {
   const canvas = stage.querySelector('canvas');
-  const {renderer,scene,camera,setLight,hands,eyes,moveCat,setAwake} = await buildRoom(canvas);
+  const {renderer,scene,camera,setLight,hands,torso,moveCat,setAwake} = await buildRoom(canvas);
   const locations = {
     cat: new T.Vector3(1.89,.65,1.22),
     chair: new T.Vector3(.08,1.62,.45),
@@ -579,6 +612,7 @@ export async function mountRoom(stage,effect) {
     camera.position.set(12*Math.sin(yaw),1.7+12*Math.tan(elevation),12*Math.cos(yaw));
     camera.lookAt(0,1.7,0);
     renderer.render(scene,camera);
+    torso.localToWorld(locations.cat.set(0,.26,0));
     const points=[];
     for (const [id,location] of Object.entries(locations)) {
       const p = location.clone().project(camera);
@@ -690,7 +724,8 @@ export async function mountRoom(stage,effect) {
     motion.classList.toggle('paused',!running);
     motion.title=running ? motion.dataset.pause : motion.dataset.play;
     motion.setAttribute('aria-label',motion.title);
-    if (running && !document.hidden) timer=setInterval(animate,80);
+    last=performance.now();
+    if (running && !document.hidden) timer=setInterval(animate,40);
     request();
   }
   motion.onclick=()=>setMotion(!running);
@@ -702,7 +737,7 @@ export async function mountRoom(stage,effect) {
   function pet(awake) {
     cat.classList.toggle('happy',awake);
     setAwake(awake);
-    for (const eye of eyes) eye.scale.set(awake ? .51 : 1,awake ? 3.2 : 1,1);
+    moveCat(elapsed);
     request();
   }
   cat.onclick = () => {
